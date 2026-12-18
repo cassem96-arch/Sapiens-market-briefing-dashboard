@@ -1,14 +1,11 @@
-"""Charts and one-page executive dashboard for the Daily Market Briefing.
-
-All numbers plotted here come directly from the computed pipeline tables.
-"""
+"""Charts and the one-page dashboard image. Called from pipeline.py."""
 from __future__ import annotations
 
 from pathlib import Path
 import numpy as np
 import pandas as pd
 
-# Consistent editorial palette: readable in print, on screen, and for colorblind viewers.
+# colors picked so the three indices stay distinct in grayscale too
 PALETTE = {
     "SP500": "#1B4965",      # deep navy
     "DJIA": "#C86D2D",       # warm ochre
@@ -315,6 +312,7 @@ def make_standalone_charts(
     saved.append("04_rates_yield_curve.png")
 
     # 05. Monthly returns heatmap (S&P 500, 2024-2026 + YTD column)
+    # TODO: add the Dow and Nasdaq as small multiples, right now this is S&P only
     sp_m = monthly[monthly["index_id"] == "SP500"].copy()
     piv = sp_m.pivot(index="year", columns="month", values="month_return_pct").reindex(columns=range(1, 13))
     ytd_map = yearly[yearly["index_id"] == "SP500"].set_index("year")["year_return_pct"]
@@ -477,7 +475,6 @@ def make_hero_dashboard(
     charts_dir: Path,
     start_str: str = "2024-01-01",
 ) -> str:
-    """Publication-grade one-page executive briefing dashboard PNG."""
     plt = _plt()
     from matplotlib.gridspec import GridSpec
     from matplotlib.patches import FancyBboxPatch

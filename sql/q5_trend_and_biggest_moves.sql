@@ -1,5 +1,5 @@
 -- Q5: What is the latest trend read (20-day vs 50-day moving average) and what were the
--- five biggest single-day moves for each index? (briefing talking points)
+-- five biggest single-day moves for each index?
 WITH latest AS (
   SELECT f.*, d.date,
          ROW_NUMBER() OVER (PARTITION BY f.index_id ORDER BY d.date DESC) AS rn

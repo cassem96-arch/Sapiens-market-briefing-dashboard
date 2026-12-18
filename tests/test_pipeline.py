@@ -134,7 +134,7 @@ def test_analysis_window_starts_2024(data):
     assert long.date.min().year == 2024
 
 
-# --- Tests for expanded metrics, data quality, SQL, and interactive dashboard ---
+# newer checks: spread, monthly returns, correlations, regimes, data quality, web page
 
 def test_rate_spread_and_curve_state(data):
     _, cleaned, _, long = data

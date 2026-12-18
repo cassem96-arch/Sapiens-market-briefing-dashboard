@@ -1,7 +1,4 @@
-"""Generate briefing_memo.md and RESULTS.md directly from pipeline outputs.
-
-Keeps every figure synced with the data so nothing is hand-typed.
-"""
+"""Writes briefing_memo.md and RESULTS.md from the pipeline outputs, so no numbers get typed in by hand."""
 from __future__ import annotations
 
 import json
@@ -94,47 +91,63 @@ def briefing_memo_md() -> str:
     })
 
     lines = [
-        "# Executive Market Briefing",
+        "# Market briefing, January 2024 to December 2026",
         "",
         f"*{LABEL}*",
         f"*Window: Jan 2, 2024 to {end} ({c['trading_days_in_analysis_period']} trading days)*",
         "",
-        "## Headline Scorecard",
+        "## Where things stand",
         "",
         md_table(kpi_df),
         "",
-        f"- **VIX:** {vix['latest']:.2f} on {end} ({vix['latest_regime']}); three-year average {vix['mean']:.2f}, peak {vix['max']:.2f} on {vix['max_date']}.",
-        f"- **Rates:** Effective Fed Funds moved from {ff['first']:.2f}% to {ff['last']:.2f}% ({ff['change_pp']:+.2f} pp), hitting a cycle low of {ff['min']:.2f}% before two late-2026 hikes. The 10-year Treasury climbed from {t10['first']:.2f}% to {t10['last']:.2f}% ({t10['change_pp']:+.2f} pp), peaking at {t10['max']:.2f}% on {t10['max_date']}.",
-        f"- **Yield curve (10Y minus Fed Funds):** Started inverted at {spr['first']:+.2f} pp and sits at {spr['last']:+.2f} pp today ({spr['inverted_days']} inverted trading days vs. {spr['normal_days']} normal days).",
+        f"The VIX closed at {vix['latest']:.2f} on {end}, which is in the top third of readings for this period. "
+        f"Its average over the three years was {vix['mean']:.2f}, and its high was {vix['max']:.2f} on {vix['max_date']}.",
         "",
-        "## What Happened",
+        f"Fed funds went from {ff['first']:.2f}% to {ff['last']:.2f}% ({ff['change_pp']:+.2f} pp). It bottomed at {ff['min']:.2f}% "
+        f"and then rose twice late in 2026. The 10-year Treasury yield went the other way, from {t10['first']:.2f}% to {t10['last']:.2f}% "
+        f"({t10['change_pp']:+.2f} pp), with a peak of {t10['max']:.2f}% on {t10['max_date']}.",
         "",
-        f"U.S. equities had a strong three-year run overall, led by the Nasdaq ({pct(p.loc['NASDAQCOM','total_return_pct'], True)}) and the S&P 500 ({pct(p.loc['SP500','total_return_pct'], True)}), with the Dow trailing at {pct(p.loc['DJIA','total_return_pct'], True)}. "
-        f"Most of those gains came in 2024 (S&P {pct(y24.loc['SP500','year_return_pct'], True)}) and 2025 (S&P {pct(y25.loc['SP500','year_return_pct'], True)}). "
-        f"Through December 16, 2026, all three benchmarks are roughly flat for the year (S&P {pct(y26.loc['SP500','year_return_pct'], True)}, Dow {pct(y26.loc['DJIA','year_return_pct'], True)}, Nasdaq {pct(y26.loc['NASDAQCOM','year_return_pct'], True)}).",
+        f"The gap between the 10-year and fed funds started inverted, at {spr['first']:+.2f} pp, and is {spr['last']:+.2f} pp now. "
+        f"It was inverted on {spr['inverted_days']} trading days and positive on {spr['normal_days']}.",
         "",
-        f"Two drawdowns shaped the window. The deepest hit on {p.loc['SP500','max_drawdown_date']} during the spring 2025 selloff (widely linked to the April 2025 U.S. tariff announcements), taking the S&P 500 down {pct(p.loc['SP500','max_drawdown_pct'])}, the Dow {pct(p.loc['DJIA','max_drawdown_pct'])}, and the Nasdaq {pct(p.loc['NASDAQCOM','max_drawdown_pct'])} as VIX spiked to {vix['max']:.2f}. "
-        f"The rebound was fast: the S&P 500 jumped +9.52% the next day and both the S&P 500 and Nasdaq reclaimed their prior highs 55 trading days later. "
-        f"The second pullback arrived in Q4 2026 after the October 6 cycle highs, leaving the S&P 500 {pct(p.loc['SP500','last_drawdown_pct'])} off its peak and the Nasdaq {pct(p.loc['NASDAQCOM','last_drawdown_pct'])} off its peak.",
+        "## What happened",
         "",
-        "## Why It Matters",
+        f"Stocks did well over these three years, though not evenly. The Nasdaq gained {pct(p.loc['NASDAQCOM','total_return_pct'])} and the S&P 500 {pct(p.loc['SP500','total_return_pct'])}, "
+        f"while the Dow lagged at {pct(p.loc['DJIA','total_return_pct'])}. Nearly all of it came in 2024 and 2025, when the S&P rose "
+        f"{pct(y24.loc['SP500','year_return_pct'])} and {pct(y25.loc['SP500','year_return_pct'])}. 2026 has gone nowhere so far. "
+        f"Through December 16 the S&P is {pct(y26.loc['SP500','year_return_pct'], True)}, the Dow {pct(y26.loc['DJIA','year_return_pct'], True)} and the Nasdaq {pct(y26.loc['NASDAQCOM','year_return_pct'], True)}.",
         "",
-        f"Risk is not evenly spread across time. Splitting the {c['trading_days_in_analysis_period']} trading days into VIX terciles (cut points at {cuts['low_medium_cut']} and {cuts['medium_high_cut']}) shows how sharply market behavior shifts under stress. "
-        f"In the calm regime, S&P 500 annualized volatility was {sp_reg.loc['Low (VIX calm)','annualized_vol_pct']:.2f}% with an average daily return of {sp_reg.loc['Low (VIX calm)','avg_daily_return_pct']:+.3f}%. "
-        f"In the stressed regime, annualized volatility jumped to {sp_reg.loc['High (VIX stressed)','annualized_vol_pct']:.2f}% and the average daily return flipped to {sp_reg.loc['High (VIX stressed)','avg_daily_return_pct']:+.3f}%. "
-        f"Unusual-move days (sessions exceeding 2x the prior 20-day standard deviation) also picked up each year on the S&P 500: {int(y24.loc['SP500','unusual_move_flags'])} in 2024, {int(y25.loc['SP500','unusual_move_flags'])} in 2025, and {int(y26.loc['SP500','unusual_move_flags'])} in 2026.",
+        f"There were two real drawdowns. The deeper one bottomed on {p.loc['SP500','max_drawdown_date']}, in the spring 2025 selloff that followed the April 2025 U.S. tariff announcements. "
+        f"At the low the S&P 500 was {abs(p.loc['SP500','max_drawdown_pct']):.2f}% below its high, the Dow {abs(p.loc['DJIA','max_drawdown_pct']):.2f}% and the Nasdaq {abs(p.loc['NASDAQCOM','max_drawdown_pct']):.2f}%, and the VIX hit {vix['max']:.2f}. "
+        f"The bounce came quickly. The S&P rose 9.52% the next day, and 55 trading days after the low both the S&P and the Nasdaq were back above their old highs. "
+        f"The second pullback started after the S&P and Nasdaq highs on October 6, 2026. As of {end} the S&P is {abs(p.loc['SP500','last_drawdown_pct']):.2f}% below its peak and the Nasdaq {abs(p.loc['NASDAQCOM','last_drawdown_pct']):.2f}% below its own.",
         "",
-        "## Market Regimes (2024-2026)",
+        "## Why it matters",
+        "",
+        f"The calm days and the stressed days behaved like different markets. I split the {c['trading_days_in_analysis_period']} trading days into thirds by VIX level "
+        f"(the cut points, {cuts['low_medium_cut']} and {cuts['medium_high_cut']}, come from the data rather than from me). "
+        f"On calm days the S&P 500's annualized volatility was {sp_reg.loc['Low (VIX calm)','annualized_vol_pct']:.2f}%, and the average daily return was {sp_reg.loc['Low (VIX calm)','avg_daily_return_pct']:+.3f}%. "
+        f"On stressed days volatility was {sp_reg.loc['High (VIX stressed)','annualized_vol_pct']:.2f}% and the average day was {sp_reg.loc['High (VIX stressed)','avg_daily_return_pct']:+.3f}%. "
+        f"Big single days got more common too. Counting days where the S&P moved more than twice its prior 20-day standard deviation, there were "
+        f"{int(y24.loc['SP500','unusual_move_flags'])} in 2024, {int(y25.loc['SP500','unusual_move_flags'])} in 2025 and {int(y26.loc['SP500','unusual_move_flags'])} in 2026.",
+        "",
+        "## The four stretches",
         "",
         md_table(reg_tbl),
         "",
-        "## What to Watch",
+        "I split the period at the S&P 500's February 19, 2025 high, the April 8, 2025 low, and the October 6, 2026 high. Each row runs from the close before its start date.",
         "",
-        f"- **Short-term trend:** Every index currently sits below both its 20-day and 50-day moving averages (S&P 500 at {p.loc['SP500','last_close']:,.2f} vs. 20-day average {p.loc['SP500','last_ma20']:,.2f}). Reclaiming the 20-day average is the first concrete sign that the Q4 selloff is stabilizing.",
-        f"- **Volatility normalization:** VIX is at {vix['latest']:.2f}. A move back below {cuts['medium_high_cut']} would pull the market out of the high-stress tercile.",
-        f"- **Long-end yields:** The Q4 pullback lined up with the 10-year Treasury pushing above 5% (peaking at {t10['max']:.2f}%) and Fed Funds stepping back up to {ff['last']:.2f}%. Watch whether long yields cool off from the current {t10['last']:.2f}% level.",
+        "## What to watch",
         "",
-        "*Every number above is generated programmatically from public FRED series (SP500, DJIA, NASDAQCOM, VIXCLS, DGS10, DFF). See RESULTS.md for the full audit trail. Not investment advice.*",
+        f"All three indices are below their 20-day and 50-day moving averages. The S&P 500 closed at {p.loc['SP500','last_close']:,.2f}, "
+        f"against a 20-day average of {p.loc['SP500','last_ma20']:,.2f}. Getting back above the 20-day line would be the first sign the pullback is easing.",
+        "",
+        f"The VIX is at {vix['latest']:.2f}. If it drops back under {cuts['medium_high_cut']}, it leaves the top third.",
+        "",
+        f"The 10-year yield went above 5% this fall and peaked at {t10['max']:.2f}%, while fed funds moved back up to {ff['last']:.2f}%. "
+        f"I'll be watching whether the 10-year eases from {t10['last']:.2f}%.",
+        "",
+        "*Every figure here is calculated from the FRED series SP500, DJIA, NASDAQCOM, VIXCLS, DGS10 and DFF. The tables behind them are in RESULTS.md. Not investment advice.*",
         "",
     ]
     return "\n".join(lines)
@@ -150,21 +163,21 @@ def results_md() -> str:
     end = c["common_end_date"]
 
     L = [
-        "# RESULTS: Daily Market Briefing Audit Trail",
+        "# Results and checks",
         "",
         f"*{LABEL}*",
         "",
-        f"All tables below are computed directly by `python src/pipeline.py` from the raw FRED CSVs in `data/raw/`. "
-        f"Analysis window: {c['analysis_start_date']} to {end} ({c['trading_days_in_analysis_period']} trading days).",
+        f"These are the tables behind the memo and the dashboard. `python src/pipeline.py` builds them from the FRED CSVs in `data/raw/`, "
+        f"and `python src/report.py` writes this file. The window is {c['analysis_start_date']} to {end} ({c['trading_days_in_analysis_period']} trading days).",
         "",
-        "## Data Cleaning & Quality Checks",
+        "## Cleaning",
         "",
         f"- Rows loaded from 2023-09-01 warm-up through latest raw date: **{c['rows_in_window_including_warmup']}**",
         f"- Market-holiday rows dropped (all three indices missing): **{c['holiday_rows_dropped']}**",
         f"- Trailing partial rows dropped after common end date: **{c['partial_rows_after_common_end_dropped']}** ({', '.join(c['partial_dates_dropped'])})",
         f"- Bond-holiday rate values carried forward: **{c['rate_values_forward_filled']['DGS10']}** (DGS10), **{c['rate_values_forward_filled']['DFF']}** (DFF)",
         f"- Remaining missing values: **{sum(c['missing_after_fill'].values())}**",
-        f"- Automated data-quality checks passed: **{dq['passed_checks']}/{dq['total_checks']}**",
+        f"- Data-quality checks passed: {dq['passed_checks']} of {dq['total_checks']}",
         "",
         "## Period Summary (Jan 2, 2024 to " + end + ")",
         "",
@@ -227,16 +240,18 @@ def results_md() -> str:
     corr_tbl = corr_disp.map(lambda x: f"{x:+.3f}").reset_index().rename(columns={"index": "Series"})
     L.append(md_table(corr_tbl))
 
-    L += ["", "## Rates & Yield Spread Summary", ""]
+    L += ["", "## Rates and the yield spread", ""]
     t10, ff, spr = rates["ust10y"], rates["fed_funds"], rates["spread_10y_minus_dff"]
     L += [
-        f"- **Effective Fed Funds (DFF):** {ff['first']:.2f}% ({ff['first_date']}) -> {ff['last']:.2f}% ({ff['last_date']}), change {ff['change_pp']:+.2f} pp; range {ff['min']:.2f}% ({ff['min_date']}) to {ff['max']:.2f}% ({ff['max_date']}).",
-        f"- **10-Year Treasury (DGS10):** {t10['first']:.2f}% ({t10['first_date']}) -> {t10['last']:.2f}% ({t10['last_date']}), change {t10['change_pp']:+.2f} pp; range {t10['min']:.2f}% ({t10['min_date']}) to {t10['max']:.2f}% ({t10['max_date']}).",
-        f"- **10Y minus Fed Funds spread:** {spr['first']:+.2f} pp -> {spr['last']:+.2f} pp; min {spr['min']:+.2f} pp ({spr['min_date']}), max {spr['max']:+.2f} pp ({spr['max_date']}); inverted on {spr['inverted_days']} of {c['trading_days_in_analysis_period']} trading days.",
+        f"Fed funds (DFF) went from {ff['first']:.2f}% on {ff['first_date']} to {ff['last']:.2f}% on {ff['last_date']} ({ff['change_pp']:+.2f} pp). Its low was {ff['min']:.2f}% on {ff['min_date']} and its high {ff['max']:.2f}% on {ff['max_date']}.",
         "",
-        "## SQL Queries Executed (DuckDB)",
+        f"The 10-year Treasury yield (DGS10) went from {t10['first']:.2f}% on {t10['first_date']} to {t10['last']:.2f}% on {t10['last_date']} ({t10['change_pp']:+.2f} pp). It ranged from {t10['min']:.2f}% on {t10['min_date']} to {t10['max']:.2f}% on {t10['max_date']}.",
         "",
-        f"Executed **{len(run['sql_queries_run'])}** queries against the star schema (fact_market_daily, dim_date, dim_index): "
+        f"The 10-year minus fed funds gap moved from {spr['first']:+.2f} pp to {spr['last']:+.2f} pp. The low was {spr['min']:+.2f} pp on {spr['min_date']} and the high {spr['max']:+.2f} pp on {spr['max_date']}. It was inverted on {spr['inverted_days']} of {c['trading_days_in_analysis_period']} trading days.",
+        "",
+        "## SQL",
+        "",
+        f"I ran {len(run['sql_queries_run'])} DuckDB queries against fact_market_daily, dim_date and dim_index: "
         + ", ".join(q for q in run["sql_queries_run"]) + ".",
         "",
     ]

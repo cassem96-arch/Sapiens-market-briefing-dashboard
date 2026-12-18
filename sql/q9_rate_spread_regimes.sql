@@ -1,4 +1,5 @@
--- Q9: Equity returns and volatility split by yield-curve state (10Y Treasury minus Fed Funds).
+-- Q9: how each index did while the 10Y was below fed funds (inverted) vs above it.
+-- TODO: redo this with 2Y-10Y once DGS2 is added, it is the more common curve measure.
 SELECT i.index_name,
        f.curve_state,
        COUNT(*) AS trading_days,

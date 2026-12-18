@@ -1,17 +1,17 @@
-# RESULTS: Daily Market Briefing Audit Trail
+# Results and checks
 
 *Independent portfolio project built on public FRED market data.*
 
-All tables below are computed directly by `python src/pipeline.py` from the raw FRED CSVs in `data/raw/`. Analysis window: 2024-01-02 to 2026-12-16 (743 trading days).
+These are the tables behind the memo and the dashboard. `python src/pipeline.py` builds them from the FRED CSVs in `data/raw/`, and `python src/report.py` writes this file. The window is 2024-01-02 to 2026-12-16 (743 trading days).
 
-## Data Cleaning & Quality Checks
+## Cleaning
 
 - Rows loaded from 2023-09-01 warm-up through latest raw date: **860**
 - Market-holiday rows dropped (all three indices missing): **33**
 - Trailing partial rows dropped after common end date: **1** (2026-12-17)
 - Bond-holiday rate values carried forward: **7** (DGS10), **0** (DFF)
 - Remaining missing values: **0**
-- Automated data-quality checks passed: **8/8**
+- Data-quality checks passed: 8 of 8
 
 ## Period Summary (Jan 2, 2024 to 2026-12-16)
 
@@ -61,12 +61,14 @@ VIX tercile cut points: Low <= 15.65, Medium (15.65 to 18.21], High > 18.21.
 | VIX chg | -0.854 | -0.771 | -0.804 | +1.000 | -0.051 |
 | 10Y chg | -0.003 | -0.083 | +0.039 | -0.051 | +1.000 |
 
-## Rates & Yield Spread Summary
+## Rates and the yield spread
 
-- **Effective Fed Funds (DFF):** 5.33% (2024-01-02) -> 4.14% (2026-12-16), change -1.19 pp; range 3.62% (2026-05-19) to 5.33% (2024-01-02).
-- **10-Year Treasury (DGS10):** 3.95% (2024-01-02) -> 4.90% (2026-12-16), change +0.95 pp; range 3.63% (2024-09-16) to 5.31% (2026-10-05).
-- **10Y minus Fed Funds spread:** -1.38 pp -> +0.76 pp; min -1.70 pp (2024-09-16), max +1.43 pp (2026-10-05); inverted on 332 of 743 trading days.
+Fed funds (DFF) went from 5.33% on 2024-01-02 to 4.14% on 2026-12-16 (-1.19 pp). Its low was 3.62% on 2026-05-19 and its high 5.33% on 2024-01-02.
 
-## SQL Queries Executed (DuckDB)
+The 10-year Treasury yield (DGS10) went from 3.95% on 2024-01-02 to 4.90% on 2026-12-16 (+0.95 pp). It ranged from 3.63% on 2024-09-16 to 5.31% on 2026-10-05.
 
-Executed **9** queries against the star schema (fact_market_daily, dim_date, dim_index): q1_yearly_returns, q2_unusual_moves_by_year, q3_worst_drawdowns, q4_vix_on_unusual_days, q5_trend_and_biggest_moves, q6_volatility_regimes, q7_rates_context, q8_monthly_returns, q9_rate_spread_regimes.
+The 10-year minus fed funds gap moved from -1.38 pp to +0.76 pp. The low was -1.70 pp on 2024-09-16 and the high +1.43 pp on 2026-10-05. It was inverted on 332 of 743 trading days.
+
+## SQL
+
+I ran 9 DuckDB queries against fact_market_daily, dim_date and dim_index: q1_yearly_returns, q2_unusual_moves_by_year, q3_worst_drawdowns, q4_vix_on_unusual_days, q5_trend_and_biggest_moves, q6_volatility_regimes, q7_rates_context, q8_monthly_returns, q9_rate_spread_regimes.

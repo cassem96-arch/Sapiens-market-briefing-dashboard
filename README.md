@@ -2,63 +2,67 @@
 
 *Independent portfolio project built on public FRED market data.*
 
-**[Open the Live Interactive Dashboard](https://cassem96-arch.github.io/Sapiens-market-briefing-dashboard/)** · **[Read the One-Page Executive Briefing](briefing_memo.md)** · **[Full Audit Trail & Numbers](RESULTS.md)**
+[Live interactive dashboard](https://cassem96-arch.github.io/Sapiens-market-briefing-dashboard/) · [One-page briefing memo](briefing_memo.md) · [All the numbers](RESULTS.md)
 
 ![Daily Market Briefing Dashboard](charts/00_dashboard.png)
 
-## Why I built this
+I wanted a market briefing I could rerun from scratch, so I built one. It pulls six daily series from FRED (the S&P 500, Dow, Nasdaq Composite, VIX, the 10-year Treasury yield and the effective fed funds rate), lines them up on one trading calendar, and works out returns, drawdowns, volatility and a few rate measures. The data runs from January 2, 2024 to December 16, 2026, which is 743 trading days. What comes out the other end is the one-page image above, a short briefing memo, and an interactive page where you can pick your own date range.
 
-Most market recap decks paste screenshots from Yahoo Finance and call it a day. I wanted a repeatable briefing pipeline that pulls raw public data from FRED, cleans the trading calendar properly, computes risk and regime metrics without look-ahead bias, and outputs three things a decision-maker can actually use: a one-page executive memo, an interactive web dashboard, and a star schema ready for Power BI or SQL.
+## What I found
 
-Everything here runs on real daily FRED data from **January 2, 2024 through December 16, 2026** (743 trading days) across six series: S&P 500 (`SP500`), Dow Jones Industrial Average (`DJIA`), Nasdaq Composite (`NASDAQCOM`), VIX (`VIXCLS`), 10-Year Treasury (`DGS10`), and Effective Federal Funds Rate (`DFF`).
+Over the whole stretch the S&P 500 gained 46.21%, the Nasdaq 56.21% and the Dow 27.13%. Most of that came in 2024 and 2025. 2026 has been close to flat so far: +1.88% for the S&P, -0.31% for the Dow and +0.89% for the Nasdaq through December 16.
 
-## Headline findings
+The worst moment was April 8, 2025. The S&P 500 closed 18.90% below its previous high that day, the Dow 16.37% and the Nasdaq 24.32%, and the VIX hit 52.33. The next session the S&P jumped 9.52%. The S&P and the Nasdaq were both back at their old highs 55 trading days after the low. The Dow took longer, until August 22, 2025.
 
-- **Strong three-year gains, flat 2026:** From the end of 2023 through December 16, 2026, the S&P 500 gained **+46.21%**, the Nasdaq **+56.21%**, and the Dow **+27.13%**. Most of those gains arrived in 2024 and 2025. Year-to-date 2026 is roughly flat across all three benchmarks (S&P +1.88%, Dow -0.31%, Nasdaq +0.89%).
-- **One major shock, fast recovery:** The deepest drawdown hit on **April 8, 2025**, when the S&P 500 sat **-18.90%** below its prior high (Dow -16.37%, Nasdaq -24.32%) and the VIX reached **52.33**. The S&P 500 rebounded +9.52% the next session and reclaimed its prior peak 55 trading days later.
-- **Volatility clusters sharply:** Splitting the 743 trading days into data-driven VIX terciles (cuts at **15.65** and **18.21**) shows S&P 500 annualized volatility jumping from **8.87%** in calm markets to **22.89%** in stressed markets, while average daily returns flip from **+0.215%** to **-0.205%**.
-- **Rates moved in two directions:** Fed Funds dropped from **5.33%** to a cycle low of **3.62%** before two late-2026 hikes brought it to **4.14%**. Meanwhile, the 10-year Treasury climbed from **3.95%** to a peak of **5.31%** on October 5, 2026 and sits at **4.90%**, leaving the 10Y-minus-Fed-Funds spread at **+0.76 pp** after spending 332 days inverted.
-- **Q4 2026 pullback:** All three indices sit below their 20-day and 50-day moving averages as of December 16, 2026, with the S&P 500 **-10.81%** off its October peak and VIX elevated at **23.77**.
+Volatility bunched up more than I expected. I split the trading days into thirds by VIX level, which put the cut points at 15.65 and 18.21. In the calm third, the S&P's annualized volatility was 8.87%. In the stressed third it was 22.89%, and the average daily return went from +0.215% on calm days to -0.205% on stressed ones.
+
+Rates moved in opposite directions for most of the period. Fed funds started at 5.33%, dropped to 3.62%, and then went back up to 4.14% after two increases late in 2026. The 10-year Treasury yield started at 3.95% and peaked at 5.31% on October 5, 2026. It's 4.90% now. The gap between the 10-year and fed funds started at -1.38 points (inverted) and ended at +0.76, after 332 of the 743 days spent inverted.
+
+Right now all three indices are below both their 20-day and 50-day moving averages. The S&P 500 is 10.81% under its October 6 high, and the VIX is at 23.77.
 
 ## How I built it
 
-1. **Calendar alignment and cleaning (`src/pipeline.py`):** Equity indices, VIX, and Treasury yields do not share the exact same calendar. Fed Funds publishes seven days a week, and bond markets close on Columbus Day and Veterans Day when equity markets stay open. I built the master calendar from the equity/VIX series, dropped market holidays, trimmed trailing partial rows so all six series end on the same date, and forward-filled bond-holiday yields while logging every single row touched.
-2. **No-lookahead anomaly detection:** Unusual-move days are flagged when `|daily return| > 2 x prior 20-day standard deviation`, shifted by one trading day so today's shock never contaminates today's threshold. I also included a 2023 warm-up window so 50-day moving averages and 60-day rolling correlations are full on the first trading day of 2024.
-3. **Analytics layer (DuckDB + Power BI):** The pipeline writes a clean star schema (`fact_market_daily.csv`, `dim_date.csv`, `dim_index.csv`) and runs 9 DuckDB SQL queries (`sql/q1_*.sql` through `sql/q9_*.sql`) covering annual returns, monthly returns, drawdowns, volatility regimes, unusual-move clustering, and yield-curve state.
-4. **Visuals and interactive web briefing (`src/charts.py`, `src/build_web.py`):** Matplotlib generates the print-ready hero dashboard and 7 standalone charts. A separate builder embeds the computed JSON into `docs/index.html` using Plotly.js so anyone can filter date ranges, toggle indices, and watch the KPI cards recalculate in the browser.
-5. **Automated verification (`tests/test_pipeline.py`):** 22 pytest checks verify raw data integrity, holiday removal, no-lookahead thresholds, return chaining across months and years, star-schema keys, SQL reconciliation, and the generated HTML.
+The calendar gave me the most trouble. Fed funds publishes seven days a week, weekends included, and the bond market shuts on Columbus Day and Veterans Day while stocks keep trading. Joining everything on date would pull weekend rows in from the fed funds file, so I built the calendar from the equity and VIX series and matched the rates onto it. Days where all three indices were blank are market holidays, and those get dropped. The Dow sometimes posts a day before the other series, so I also cut anything after the last date where all six series have a value (that was December 17, 2026 in this pull). On bond holidays the 10-year yield is blank even though stocks traded, so I carry the last published yield forward. That happened 7 times. Every dropped or filled row gets written to the cleaning log.
 
-## Chart gallery
+For trend I went with the 20-day and 50-day moving averages. Twenty trading days is roughly a month and fifty is roughly a quarter, and most people reading a briefing already know what a 20/50 crossover means. I start the data in September 2023 so the 50-day average is full by the first trading day of 2024.
 
-| Chart | What it shows |
+A day counts as an unusual move when its absolute daily return is more than twice the standard deviation of the 20 trading days before it. The one-day shift matters: without it, a big move would widen the very threshold it's being compared against. I picked 2x because it's tight enough to skip ordinary choppy days and loose enough to catch the shocks. It flagged 51 S&P 500 days.
+
+For volatility regimes I used VIX terciles instead of round numbers like 15 or 20. I didn't want to argue about where "stressed" starts, and letting the data set the cut points avoids that.
+
+The SQL side runs in DuckDB against a small star schema: `fact_market_daily`, `dim_date` and `dim_index`, all in `output/powerbi/` if you want to load them into Power BI. There are nine queries in `sql/`. Matplotlib makes the charts, and `src/build_web.py` writes the interactive page in `docs/`, which GitHub Pages serves. There are 22 pytest checks covering the cleaning, the flag logic, return chaining, the SQL output and the HTML build.
+
+## Charts
+
+| File | What's in it |
 |---|---|
-| `charts/00_dashboard.png` | One-page executive KPI dashboard and headline readout |
-| `charts/01_indexed_performance.png` | Indexed growth of $100 with regime shading and event callouts |
-| `charts/02_drawdowns.png` | Underwater drawdown curves with recovery-time context |
-| `charts/03_volatility_vs_vix.png` | 20-day realized volatility vs. VIX across data-driven tercile regimes |
-| `charts/04_rates_yield_curve.png` | Fed Funds vs. 10-Year Treasury and the 10Y-Fed Funds spread |
-| `charts/05_monthly_returns_heatmap.png` | S&P 500 3-year monthly returns calendar with annual totals |
-| `charts/06_unusual_moves_calendar.png` | Timeline of all 51 unusual S&P 500 sessions plus annual index counts |
-| `charts/07_correlations.png` | Full-period cross-asset correlation matrix and 60-day rolling correlations |
+| `charts/00_dashboard.png` | The one-page dashboard at the top of this page |
+| `charts/01_indexed_performance.png` | All three indices rebased to 100 at the end of 2023, with the selloff and pullback shaded |
+| `charts/02_drawdowns.png` | How far each index sat below its running high |
+| `charts/03_volatility_vs_vix.png` | S&P 500 20-day realized volatility next to the VIX, shaded by tercile |
+| `charts/04_rates_yield_curve.png` | Fed funds and the 10-year yield, plus the gap between them |
+| `charts/05_monthly_returns_heatmap.png` | S&P 500 returns by month, with the yearly total |
+| `charts/06_unusual_moves_calendar.png` | The 51 unusual S&P 500 days on a timeline, and flag counts by year |
+| `charts/07_correlations.png` | Correlations between the indices, VIX changes and 10-year yield changes, plus 60-day rolling correlations |
 
-## Repository layout
+## Where things live
 
 ```text
-data/raw/             Raw FRED CSV snapshots + SOURCES.json provenance log
-data/processed/       Cleaned wide table and long-format daily metrics
-sql/                  9 DuckDB SQL queries against the star schema
-output/powerbi/       Star schema CSVs (fact_market_daily, dim_date, dim_index)
-output/sql_results/   Exported CSV results for all 9 SQL queries
-charts/               Executive hero dashboard and 7 standalone PNG charts
-docs/index.html       Self-contained interactive Plotly dashboard (GitHub Pages)
-src/pipeline.py       End-to-end ETL, metrics, data quality checks, and SQL runner
-src/charts.py         Publication-style Matplotlib charts
-src/build_web.py      Interactive HTML dashboard generator
-src/report.py         Auto-generates briefing_memo.md and RESULTS.md
-tests/                22 pytest checks
+data/raw/             FRED CSV downloads, plus SOURCES.json with pull dates and checksums
+data/processed/       cleaned wide table and daily metrics in long format
+sql/                  9 DuckDB queries
+output/powerbi/       star schema CSVs (fact_market_daily, dim_date, dim_index)
+output/sql_results/   results of the 9 SQL queries
+charts/               dashboard image and 7 charts
+docs/index.html       interactive dashboard (served by GitHub Pages)
+src/pipeline.py       cleaning, metrics, data-quality checks, SQL
+src/charts.py         matplotlib charts
+src/build_web.py      builds docs/index.html
+src/report.py         writes briefing_memo.md and RESULTS.md
+tests/                pytest checks
 ```
 
-## Run it locally
+## Running it
 
 ```bash
 python -m venv .venv
@@ -70,12 +74,14 @@ python src/report.py
 pytest -v
 ```
 
-Open `docs/index.html` in any browser to explore the interactive dashboard locally.
+The raw CSVs are already in the repo, so it runs offline. If one is missing, the pipeline downloads it from FRED. You can open `docs/index.html` straight from disk.
 
 ## What I'd do next
 
-- Add sector ETFs (technology, financials, energy, utilities) so the briefing can separate narrow mega-cap rallies from broad market moves.
-- Pull 2-year Treasury (`DGS2`) and high-yield credit spreads (`BAMLH0A0HYM2`) to track credit stress alongside equity volatility.
-- Schedule a GitHub Action to refresh the FRED CSVs, re-run pytest, and redeploy GitHub Pages automatically each Friday after market close.
+I'd like to add a few sector ETFs. The Nasdaq beat the Dow by a wide margin over these three years, and sector data would show whether that was a broad move or a handful of big tech names.
 
-*This project is for portfolio demonstration only and is not investment advice.*
+The 2-year Treasury yield would give a cleaner curve measure than the 10-year minus fed funds, and high-yield credit spreads would be a good second read on stress next to the VIX.
+
+I also haven't automated refreshes yet. A weekly GitHub Action that pulls fresh FRED data, runs the tests and redeploys the page would be the obvious next step.
+
+*This is a portfolio project, not investment advice.*

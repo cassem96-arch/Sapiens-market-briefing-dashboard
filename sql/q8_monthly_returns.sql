@@ -1,5 +1,5 @@
--- Q8: Monthly returns and unusual-move counts by index.
--- Uses the first trading day's implied prior close so January 2024 chains from end-2023.
+-- Q8: monthly return and unusual-move count per index.
+-- January 2024 is measured from the end-2023 close (backed out of the first daily return).
 WITH ordered AS (
   SELECT f.index_id, d.year, d.month, d.year_month, d.date, f.close, f.daily_return, f.unusual_move,
          ROW_NUMBER() OVER (PARTITION BY f.index_id, d.year_month ORDER BY d.date ASC)  AS rn_first,

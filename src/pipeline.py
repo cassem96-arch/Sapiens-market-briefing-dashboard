@@ -1,9 +1,6 @@
-"""Daily Market Briefing pipeline.
+"""Daily market briefing pipeline. Independent portfolio project built on public FRED market data.
 
-Independent portfolio project built on public FRED market data, Jan 2024 - Dec 2026.
-
-Run:  python src/pipeline.py
-      (reads data/raw/*.csv and downloads any missing FRED series automatically)
+python src/pipeline.py   (uses data/raw/*.csv, downloads from FRED if a file is missing)
 """
 from __future__ import annotations
 
@@ -42,7 +39,6 @@ TRADING_DAYS = 252
 
 
 def fetch_raw(raw_dir: Path = RAW) -> None:
-    """Download any missing raw FRED CSV files."""
     raw_dir.mkdir(parents=True, exist_ok=True)
     for sid in SERIES:
         path = raw_dir / f"{sid}.csv"
@@ -51,14 +47,13 @@ def fetch_raw(raw_dir: Path = RAW) -> None:
 
 
 def load_raw(raw_dir: Path = RAW) -> pd.DataFrame:
-    """Load the six FRED CSVs into one date-indexed wide DataFrame."""
     cols = {}
     for sid in SERIES:
         df = pd.read_csv(raw_dir / f"{sid}.csv")
         df.columns = ["date", sid]
         df["date"] = pd.to_datetime(df["date"])
         cols[sid] = pd.to_numeric(df.set_index("date")[sid], errors="coerce")
-    # Build the calendar from equities and VIX first so daily Fed Funds weekend rows do not leak in.
+    # DFF has weekend rows, so build the calendar from the equities + VIX first
     wide = pd.DataFrame({k: cols[k] for k in MARKET}).sort_index()
     for k in RATES:
         wide[k] = cols[k].reindex(wide.index)
@@ -66,7 +61,6 @@ def load_raw(raw_dir: Path = RAW) -> pd.DataFrame:
 
 
 def clean(wide: pd.DataFrame, start: str = START, warmup_start: str = WARMUP_START):
-    """Drop market holidays, trim trailing partial rows, and carry forward bond-holiday rates."""
     w = wide.loc[wide.index >= warmup_start].copy()
     log = {"rows_in_window_including_warmup": int(len(w))}
 
@@ -84,7 +78,7 @@ def clean(wide: pd.DataFrame, start: str = START, warmup_start: str = WARMUP_STA
     log["common_end_date"] = common_end.strftime("%Y-%m-%d")
 
     log["missing_market_values_after_cleaning"] = {c: int(w[c].isna().sum()) for c in MARKET}
-    # Bond-market holidays (Columbus Day, Veterans Day) leave DGS10 empty on open equity days.
+    # bond holidays (Columbus Day, Veterans Day): DGS10 is blank but stocks traded, carry last yield forward
     log["rate_values_forward_filled"] = {c: int(w[c].isna().sum()) for c in RATES}
     w[RATES] = w[RATES].ffill()
     log["missing_after_fill"] = {c: int(w[c].isna().sum()) for c in w.columns}
@@ -96,7 +90,6 @@ def clean(wide: pd.DataFrame, start: str = START, warmup_start: str = WARMUP_STA
 
 
 def compute_metrics(clean_wide: pd.DataFrame, start: str = START) -> pd.DataFrame:
-    """Compute daily returns, moving averages, drawdowns, volatility flags, and rate spreads."""
     frames = []
     spread = clean_wide["DGS10"] - clean_wide["DFF"]
     curve_state = np.where(spread < 0, "Inverted (10Y < Fed Funds)", "Normal (10Y >= Fed Funds)")
@@ -107,7 +100,7 @@ def compute_metrics(clean_wide: pd.DataFrame, start: str = START) -> pd.DataFram
         ma20 = close.rolling(20).mean()
         ma50 = close.rolling(50).mean()
         vol20 = ret.rolling(VOL_WINDOW).std()
-        # Shift by 1 day so today's return is judged strictly against prior volatility (no look-ahead).
+        # lag 1 day, otherwise a big move inflates its own threshold
         threshold = FLAG_MULT * vol20.shift(1)
         peak = close.cummax()
         dd = close / peak - 1
@@ -141,7 +134,7 @@ def compute_metrics(clean_wide: pd.DataFrame, start: str = START) -> pd.DataFram
 
 
 def add_vol_regimes(long: pd.DataFrame):
-    """Split trading days into VIX terciles using the 33rd and 67th percentiles."""
+    # terciles so I don't have to pick "stressed" cutoffs by hand
     vix = long.drop_duplicates("date").set_index("date")["vix_close"]
     lo, hi = float(vix.quantile(1 / 3)), float(vix.quantile(2 / 3))
     labels = ["Low (VIX calm)", "Medium", "High (VIX stressed)"]
@@ -153,7 +146,6 @@ def add_vol_regimes(long: pd.DataFrame):
 
 
 def regime_summary(long: pd.DataFrame) -> pd.DataFrame:
-    """Summarize return, volatility, and flag frequency inside each VIX regime."""
     rows = []
     for (sid, reg), g in long.groupby(["index_id", "vol_regime"]):
         rows.append({
@@ -176,7 +168,6 @@ def regime_summary(long: pd.DataFrame) -> pd.DataFrame:
 
 
 def rates_summary(cleaned: pd.DataFrame, start: str = START) -> dict:
-    """Summarize start/end levels, extremes, and yield-curve spread for rates."""
     w = cleaned.loc[cleaned.index >= start].copy()
     out = {}
     for col, name in (("DGS10", "ust10y"), ("DFF", "fed_funds")):
@@ -218,7 +209,6 @@ def rates_summary(cleaned: pd.DataFrame, start: str = START) -> dict:
 
 
 def monthly_returns(long: pd.DataFrame) -> pd.DataFrame:
-    """Compute calendar-month returns and unusual-move counts for all three indices."""
     rows = []
     tmp = long.copy()
     tmp["year_month"] = tmp["date"].dt.strftime("%Y-%m")
@@ -239,7 +229,6 @@ def monthly_returns(long: pd.DataFrame) -> pd.DataFrame:
 
 
 def correlation_tables(cleaned: pd.DataFrame, start: str = START):
-    """Compute full-window cross-asset correlations and 60-day rolling correlations."""
     w = cleaned.loc[cleaned.index >= start]
     changes = pd.DataFrame({
         "SP500": w["SP500"].pct_change(),
@@ -265,7 +254,7 @@ def correlation_tables(cleaned: pd.DataFrame, start: str = START):
 
 
 def regime_periods(cleaned: pd.DataFrame, long: pd.DataFrame) -> pd.DataFrame:
-    """Summarize the four major market phases across 2024-2026."""
+    # breakpoints: S&P high 2025-02-19, low 2025-04-08, high 2026-10-06
     end_str = long["date"].max().strftime("%Y-%m-%d")
     windows = [
         ("Rate-Cut Rally & Curve Normalization", "2024-01-02", "2025-02-19"),
@@ -299,7 +288,6 @@ def regime_periods(cleaned: pd.DataFrame, long: pd.DataFrame) -> pd.DataFrame:
 
 
 def data_quality_checks(cleaned: pd.DataFrame, long: pd.DataFrame, yearly: pd.DataFrame, period: pd.DataFrame) -> dict:
-    """Run automated data-quality assertions and return an auditable check report."""
     checks = []
     checks.append(("no_missing_values_after_fill", bool(cleaned.notna().all().all())))
     checks.append(("monotonic_unique_dates", bool(cleaned.index.is_monotonic_increasing and cleaned.index.is_unique)))
@@ -327,7 +315,6 @@ def data_quality_checks(cleaned: pd.DataFrame, long: pd.DataFrame, yearly: pd.Da
 
 
 def build_dimensions(long: pd.DataFrame):
-    """Build Power BI star-schema dimension tables."""
     dates = pd.DatetimeIndex(sorted(long["date"].unique()))
     dim_date = pd.DataFrame({
         "date_key": dates.strftime("%Y%m%d").astype(int),
@@ -350,7 +337,6 @@ def build_dimensions(long: pd.DataFrame):
 
 
 def yearly_summary(long: pd.DataFrame) -> pd.DataFrame:
-    """Calendar-year return, volatility, drawdown, and unusual-move summary."""
     rows = []
     for (sid, yr), g in long.groupby(["index_id", "year"]):
         g = g.sort_values("date")
@@ -377,7 +363,6 @@ def yearly_summary(long: pd.DataFrame) -> pd.DataFrame:
 
 
 def period_summary(long: pd.DataFrame) -> pd.DataFrame:
-    """Full-window performance and risk summary for each index."""
     rows = []
     for sid, g in long.groupby("index_id"):
         g = g.sort_values("date")
@@ -404,7 +389,6 @@ def period_summary(long: pd.DataFrame) -> pd.DataFrame:
 
 
 def run_sql(long: pd.DataFrame, dim_date: pd.DataFrame, dim_index: pd.DataFrame):
-    """Run all DuckDB SQL queries in sql/ against the star schema."""
     import duckdb
     con = duckdb.connect()
     con.register("fact_market_daily", long.copy())

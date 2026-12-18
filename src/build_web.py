@@ -1,7 +1,7 @@
-"""Build the self-contained interactive HTML dashboard at docs/index.html.
+"""Writes docs/index.html, the interactive dashboard.
 
-Embeds the computed daily, monthly, regime, and correlation datasets directly as JSON
-so GitHub Pages can serve a fast, interactive Plotly dashboard with zero backend.
+The daily data goes in as JSON inside the page, so GitHub Pages can serve it as a static file.
+Plotly.js loads from the CDN.
 """
 from __future__ import annotations
 
@@ -173,21 +173,21 @@ HTML_TEMPLATE = """<!DOCTYPE html>
   <section class="briefing">
     <div class="brief-card">
       <h3>What Happened</h3>
-      <p>Over the three-year window, U.S. equities posted strong cumulative gains (S&amp;P 500 +46.21%, Nasdaq +56.21%, Dow +27.13%), but the path was uneven. A sharp selloff bottomed on April 8, 2025 (S&amp;P -18.90%, VIX 52.33), followed by a 55-trading-day recovery to new highs. After peaking in October 2026, all three indices pulled back into year-end.</p>
+      <p>Stocks gained a lot over these three years: the S&amp;P 500 46.21%, the Nasdaq 56.21%, the Dow 27.13%. It wasn't a smooth ride. The sharpest selloff bottomed on April 8, 2025, with the S&amp;P 18.90% below its high and the VIX at 52.33. The S&amp;P and Nasdaq were back at their old highs 55 trading days later. Then, after the October 2026 highs, all three indices slid into year-end.</p>
     </div>
     <div class="brief-card">
       <h3>Why It Matters</h3>
-      <p>Volatility and interest rates did not move in a straight line. When VIX sat in the stressed top tercile (&gt; 18.21), S&amp;P 500 realized volatility more than doubled to 22.89% and average daily returns turned negative (-0.205%). Meanwhile, the 10-year Treasury climbed from 3.95% to a 5.31% peak in Oct 2026 even as Fed Funds first dropped from 5.33% to 3.62% and then ticked back up to 4.14%.</p>
+      <p>The rough patches did most of the damage. On days when the VIX was in its top third (above 18.21), the S&amp;P 500's realized volatility was 22.89%, against 8.87% on calm days, and the average daily return was negative (-0.205%). Rates split too. The 10-year Treasury went from 3.95% to a 5.31% peak in October 2026, while fed funds fell from 5.33% to 3.62% before climbing back to 4.14%.</p>
     </div>
     <div class="brief-card">
       <h3>What to Watch</h3>
-      <p>As of December 16, 2026, all three indices trade below both their 20-day and 50-day moving averages, and VIX sits at 23.77. Key stabilization signals are a reclaim of the 20-day averages, a sustained VIX move back below 18.21, and whether the 10-year yield eases off the 4.90%-5.30% zone.</p>
+      <p>As of December 16, 2026, all three indices are under their 20-day and 50-day moving averages, and the VIX is at 23.77. I'd look for the indices to get back above their 20-day averages first, then for the VIX to drop under 18.21. The 10-year yield, at 4.90%, is the other thing to keep an eye on.</p>
     </div>
   </section>
 
   <div class="chart-card">
     <h2 class="chart-title">Indexed Performance (Start of Selected Window = 100)</h2>
-    <p class="chart-sub">Rebases automatically to the trading day before your selected start date. Hover for exact close levels.</p>
+    <p class="chart-sub">Each line starts at 100 on the trading day before your start date. Hover for the values.</p>
     <div id="chartPerf" class="plot-tall"></div>
   </div>
 
@@ -231,8 +231,8 @@ HTML_TEMPLATE = """<!DOCTYPE html>
   </div>
 
   <div class="chart-card" style="margin-top:16px;">
-    <h2 class="chart-title">Market Regimes Across 2024-2026</h2>
-    <p class="chart-sub">Four distinct phases defined by major turning points in the S&amp;P 500 and policy rates.</p>
+    <h2 class="chart-title">Four stretches of the market, 2024-2026</h2>
+    <p class="chart-sub">Split at the S&amp;P 500 high on Feb 19, 2025, the low on Apr 8, 2025, and the high on Oct 6, 2026.</p>
     <div style="overflow-x:auto;">
       <table id="regimeTable">
         <thead>
