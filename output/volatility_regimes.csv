@@ -1,0 +1,10 @@
+index_id,vol_regime,trading_days,avg_daily_return_pct,avg_abs_daily_return_pct,annualized_vol_pct,unusual_move_flags,pct_days_unusual,avg_vix
+DJIA,Low (VIX calm),249,0.15,0.47,9.24,14,5.62,14.13
+DJIA,Medium,249,0.147,0.559,11.62,13,5.22,16.78
+DJIA,High (VIX stressed),245,-0.191,0.881,19.67,31,12.65,22.46
+NASDAQCOM,Low (VIX calm),249,0.283,0.665,13.22,12,4.82,14.13
+NASDAQCOM,Medium,249,0.186,0.858,17.27,11,4.42,16.78
+NASDAQCOM,High (VIX stressed),245,-0.267,1.356,29.99,29,11.84,22.46
+SP500,Low (VIX calm),249,0.215,0.466,8.87,11,4.42,14.13
+SP500,Medium,249,0.154,0.579,11.58,11,4.42,16.78
+SP500,High (VIX stressed),245,-0.205,0.994,22.89,29,11.84,22.46

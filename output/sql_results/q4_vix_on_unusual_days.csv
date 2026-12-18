@@ -1,0 +1,3 @@
+day_type,days,avg_vix,median_vix,avg_abs_daily_return_pct
+Normal day,692,17.54,16.56,0.56
+Unusual S&P 500 move,51,20.83,19.03,2.25

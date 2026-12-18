@@ -1,0 +1,4 @@
+index_id,index_name,fred_series,fred_url
+SP500,S&P 500,SP500,https://fred.stlouisfed.org/series/SP500
+DJIA,Dow Jones Industrial Average,DJIA,https://fred.stlouisfed.org/series/DJIA
+NASDAQCOM,Nasdaq Composite,NASDAQCOM,https://fred.stlouisfed.org/series/NASDAQCOM

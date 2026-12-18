@@ -1,0 +1,4 @@
+index_id,index_name,trading_days,start_close_prev,end_close,total_return_pct,annualized_vol_pct,max_drawdown_pct,max_drawdown_date,unusual_move_flags,last_close,last_ma20,last_ma50,last_trend,last_drawdown_pct
+DJIA,Dow Jones Industrial Average,743,37689.54,47916.42,27.13,14.4,-16.37,2025-04-08,58,47916.42,49855.75,51165.76,Downtrend (MA20 < MA50),-11.84
+NASDAQCOM,Nasdaq Composite,743,15011.35,23448.5,56.21,21.64,-24.32,2025-04-08,52,23448.5,23904.74,25136.47,Downtrend (MA20 < MA50),-15.04
+SP500,S&P 500,743,4769.83,6974.08,46.21,15.88,-18.9,2025-04-08,51,6974.08,7194.21,7460.41,Downtrend (MA20 < MA50),-10.81

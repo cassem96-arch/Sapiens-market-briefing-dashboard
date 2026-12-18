@@ -1,0 +1,10 @@
+index_name,year,trading_days,unusual_moves,unusual_up,unusual_down,pct_days_unusual
+Dow Jones Industrial Average,2024,252,16.0,9.0,7.0,6.35
+Nasdaq Composite,2024,252,20.0,7.0,13.0,7.94
+S&P 500,2024,252,14.0,5.0,9.0,5.56
+Dow Jones Industrial Average,2025,250,20.0,8.0,12.0,8.0
+Nasdaq Composite,2025,250,15.0,6.0,9.0,6.0
+S&P 500,2025,250,17.0,8.0,9.0,6.8
+Dow Jones Industrial Average,2026,241,22.0,10.0,12.0,9.13
+Nasdaq Composite,2026,241,17.0,8.0,9.0,7.05
+S&P 500,2026,241,20.0,10.0,10.0,8.3

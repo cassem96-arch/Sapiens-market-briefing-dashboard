@@ -1,0 +1,10 @@
+index_name,year,prev_year_close,year_end_close,year_return_pct
+Dow Jones Industrial Average,2024,37689.54,42544.22,12.88
+Dow Jones Industrial Average,2025,42544.22,48063.29,12.97
+Dow Jones Industrial Average,2026,48063.29,47916.42,-0.31
+Nasdaq Composite,2024,15011.35,19310.79,28.64
+Nasdaq Composite,2025,19310.79,23241.99,20.36
+Nasdaq Composite,2026,23241.99,23448.5,0.89
+S&P 500,2024,4769.83,5881.63,23.31
+S&P 500,2025,5881.63,6845.5,16.39
+S&P 500,2026,6845.5,6974.08,1.88

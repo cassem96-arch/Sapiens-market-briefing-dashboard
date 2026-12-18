@@ -1,0 +1,78 @@
+{
+  "source": "Federal Reserve Bank of St. Louis, FRED",
+  "download_pattern": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=<SERIES_ID>",
+  "series": [
+    {
+      "series_id": "SP500",
+      "name": "S&P 500",
+      "frequency": "Daily close",
+      "url": "https://fred.stlouisfed.org/series/SP500",
+      "download_url": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=SP500",
+      "pulled_at_ct": "2026-12-17 21:40 CT",
+      "first_observation": "2016-12-19",
+      "last_observation": "2026-12-16",
+      "rows": 2608,
+      "sha256": "c9fc13fd8755e0284a2fb1f86e7bf47f266d84947b360f6354e0311fd4e80fb3"
+    },
+    {
+      "series_id": "DJIA",
+      "name": "Dow Jones Industrial Average",
+      "frequency": "Daily close",
+      "url": "https://fred.stlouisfed.org/series/DJIA",
+      "download_url": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=DJIA",
+      "pulled_at_ct": "2026-12-17 21:40 CT",
+      "first_observation": "2016-12-19",
+      "last_observation": "2026-12-17",
+      "rows": 2609,
+      "sha256": "9671bb849919245d1f501b8027a937da29946b49c431f2bac5a95a34ad636ae3"
+    },
+    {
+      "series_id": "NASDAQCOM",
+      "name": "Nasdaq Composite",
+      "frequency": "Daily close",
+      "url": "https://fred.stlouisfed.org/series/NASDAQCOM",
+      "download_url": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=NASDAQCOM",
+      "pulled_at_ct": "2026-12-17 21:40 CT",
+      "first_observation": "1971-02-05",
+      "last_observation": "2026-12-16",
+      "rows": 14572,
+      "sha256": "a4726683538cfd0fa39985eb2c428ee5fe3b0bf23c5314f5151616358ac53b55"
+    },
+    {
+      "series_id": "VIXCLS",
+      "name": "CBOE Volatility Index: VIX",
+      "frequency": "Daily close",
+      "url": "https://fred.stlouisfed.org/series/VIXCLS",
+      "download_url": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=VIXCLS",
+      "pulled_at_ct": "2026-12-17 21:41 CT",
+      "first_observation": "1990-01-02",
+      "last_observation": "2026-12-16",
+      "rows": 9642,
+      "sha256": "1824c70b159394a9c3b112002a244694d0d728dff1a4616758ef49af4768576b"
+    },
+    {
+      "series_id": "DGS10",
+      "name": "Market Yield on U.S. Treasury Securities at 10-Year Constant Maturity",
+      "frequency": "Daily, percent",
+      "url": "https://fred.stlouisfed.org/series/DGS10",
+      "download_url": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=DGS10",
+      "pulled_at_ct": "2026-12-17 21:43 CT",
+      "first_observation": "1962-01-02",
+      "last_observation": "2026-12-16",
+      "rows": 16947,
+      "sha256": "2b686c4acc9a4f69a78eb50ee516441a24a680bdb8ff541a8a5741804c8ff323"
+    },
+    {
+      "series_id": "DFF",
+      "name": "Federal Funds Effective Rate",
+      "frequency": "Daily (incl. weekends), percent",
+      "url": "https://fred.stlouisfed.org/series/DFF",
+      "download_url": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=DFF",
+      "pulled_at_ct": "2026-12-17 21:43 CT",
+      "first_observation": "1954-07-01",
+      "last_observation": "2026-12-16",
+      "rows": 26467,
+      "sha256": "0ce5265df26256af9e9cc501666f1daee951caabedd9699a19d08b6adbd883aa"
+    }
+  ]
+}

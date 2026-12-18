@@ -1,0 +1,19 @@
+index_name,item,date,close,ma20,ma50,detail,unusual_move
+Dow Jones Industrial Average,latest trend,2026-12-16,47916.42,49855.75,51165.76,Downtrend (MA20 < MA50),
+Dow Jones Industrial Average,top-1 daily move,2025-04-09,,,,7.87%,1
+Dow Jones Industrial Average,top-2 daily move,2025-04-04,,,,-5.5%,1
+Dow Jones Industrial Average,top-3 daily move,2025-04-03,,,,-3.98%,1
+Dow Jones Industrial Average,top-4 daily move,2024-11-06,,,,3.57%,1
+Dow Jones Industrial Average,top-5 daily move,2026-11-05,,,,-3.44%,1
+Nasdaq Composite,latest trend,2026-12-16,23448.5,23904.74,25136.47,Downtrend (MA20 < MA50),
+Nasdaq Composite,top-1 daily move,2025-04-09,,,,12.16%,1
+Nasdaq Composite,top-2 daily move,2026-11-23,,,,6.51%,1
+Nasdaq Composite,top-3 daily move,2025-04-03,,,,-5.97%,1
+Nasdaq Composite,top-4 daily move,2025-04-04,,,,-5.82%,1
+Nasdaq Composite,top-5 daily move,2026-11-05,,,,-5.52%,1
+S&P 500,latest trend,2026-12-16,6974.08,7194.21,7460.41,Downtrend (MA20 < MA50),
+S&P 500,top-1 daily move,2025-04-09,,,,9.52%,1
+S&P 500,top-2 daily move,2025-04-04,,,,-5.97%,1
+S&P 500,top-3 daily move,2025-04-03,,,,-4.84%,1
+S&P 500,top-4 daily move,2026-11-23,,,,4.73%,1
+S&P 500,top-5 daily move,2026-11-05,,,,-4.36%,1
