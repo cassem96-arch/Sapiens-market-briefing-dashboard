@@ -132,3 +132,84 @@ def test_analysis_window_starts_2024(data):
     *_, long = data
     assert long.date.min() >= pd.Timestamp("2024-01-01")
     assert long.date.min().year == 2024
+
+
+# --- Tests for expanded metrics, data quality, SQL, and interactive dashboard ---
+
+def test_rate_spread_and_curve_state(data):
+    _, cleaned, _, long = data
+    sp = long[long.index_id == "SP500"].sort_values("date")
+    expected_spread = (sp["ust10y"] - sp["fed_funds"]).values
+    np.testing.assert_allclose(sp["rate_spread"].values, expected_spread, atol=1e-9)
+    assert set(sp["curve_state"]) == {"Inverted (10Y < Fed Funds)", "Normal (10Y >= Fed Funds)"}
+
+
+def test_monthly_returns_chain_to_period_total(data):
+    *_, long = data
+    monthly = pl.monthly_returns(long)
+    period = pl.period_summary(long)
+    assert len(monthly) == 36 * len(pl.INDICES)
+    for sid in pl.INDICES:
+        sub = monthly[monthly.index_id == sid]
+        chained = (1 + sub["month_return_pct"] / 100.0).prod() - 1.0
+        total = period[period.index_id == sid]["total_return_pct"].iloc[0] / 100.0
+        assert chained == pytest.approx(total, abs=6e-4)
+
+
+def test_correlation_matrix_symmetric_and_bounded(data):
+    _, cleaned, _, _ = data
+    corr, roll = pl.correlation_tables(cleaned)
+    assert corr.shape == (5, 5)
+    np.testing.assert_allclose(corr.values, corr.values.T, atol=1e-9)
+    np.testing.assert_allclose(np.diag(corr.values), np.ones(5), atol=1e-9)
+    assert (corr.values >= -1.0).all() and (corr.values <= 1.0).all()
+    assert corr.loc["SP500", "VIX_chg"] < -0.5
+    assert len(roll) == 743
+
+
+def test_regime_periods_cover_full_window(data):
+    _, cleaned, _, long = data
+    reg = pl.regime_periods(cleaned, long)
+    assert len(reg) == 4
+    assert int(reg["trading_days"].sum()) == (long.index_id == "SP500").sum()
+    assert reg["start_date"].iloc[0] == "2024-01-02"
+    assert reg["end_date"].iloc[-1] == long["date"].max().strftime("%Y-%m-%d")
+
+
+def test_data_quality_checks_all_pass(data):
+    _, cleaned, _, long = data
+    yearly = pl.yearly_summary(long)
+    period = pl.period_summary(long)
+    dq = pl.data_quality_checks(cleaned, long, yearly, period)
+    assert dq["all_passed"] is True
+    assert dq["passed_checks"] == dq["total_checks"] == 8
+
+
+def test_all_nine_sql_queries_run_and_reconcile(data):
+    *_, long = data
+    long2, _ = pl.add_vol_regimes(long)
+    dim_date, dim_index = pl.build_dimensions(long2)
+    res = pl.run_sql(long2, dim_date, dim_index)
+    assert len(res) == 9
+    q8 = res["q8_monthly_returns"]
+    assert len(q8) == 36 * len(pl.INDICES)
+    q9 = res["q9_rate_spread_regimes"]
+    sp_q9 = q9[q9.index_name == "S&P 500"]
+    assert int(sp_q9["trading_days"].sum()) == (long2.index_id == "SP500").sum()
+
+
+def test_rates_summary_includes_spread_stats(data):
+    _, cleaned, _, _ = data
+    rs = pl.rates_summary(cleaned)
+    spr = rs["spread_10y_minus_dff"]
+    assert spr["inverted_days"] + spr["normal_days"] == 743
+    assert spr["min"] < 0 < spr["max"]
+
+
+def test_interactive_html_built():
+    html_path = pl.DOCS / "index.html"
+    assert html_path.exists()
+    text = html_path.read_text(encoding="utf-8")
+    assert "Independent portfolio project built on public FRED market data" in text
+    assert "plotly-2.35.2.min.js" in text
+    assert "chartPerf" in text

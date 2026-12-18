@@ -1,0 +1,15 @@
+{
+  "total_checks": 8,
+  "passed_checks": 8,
+  "all_passed": true,
+  "details": {
+    "no_missing_values_after_fill": true,
+    "monotonic_unique_dates": true,
+    "positive_prices_and_vix": true,
+    "weekday_trading_calendar_only": true,
+    "exact_index_date_cardinality": true,
+    "drawdowns_non_positive": true,
+    "rates_within_plausible_bounds": true,
+    "annual_returns_chain_to_total": true
+  }
+}

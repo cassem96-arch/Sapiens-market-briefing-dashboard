@@ -1,44 +1,43 @@
-# Daily Market Briefing: U.S. Equity Indices
+# Executive Market Briefing
 
-**As of close Wednesday, December 16, 2026**  |  Prepared by Elliot Cassem
+*Independent portfolio project built on public FRED market data.*
+*Window: Jan 2, 2024 to 2026-12-16 (743 trading days)*
 
-*Independent portfolio project built on public FRED market data, Jan 2024 – Dec 2026.*
+## Headline Scorecard
 
-## Bottom line
+| Metric | Close (2026-12-16) | 3Y Total | 2026 YTD | Max Drawdown | Off Peak Now |
+|---|---|---|---|---|---|
+| S&P 500 | 6,974.08 | +46.21% | +1.88% | -18.90% (2025-04-08) | -10.81% |
+| Dow Jones | 47,916.42 | +27.13% | -0.31% | -16.37% (2025-04-08) | -11.84% |
+| Nasdaq Composite | 23,448.50 | +56.21% | +0.89% | -24.32% (2025-04-08) | -15.04% |
 
-All three indices closed below both their 20-day and 50-day moving averages, and the VIX (23.77) sits in the high-volatility regime (above 18.21). Over the full period since the end of 2023 the S&P 500 is still up +46.21%, the Dow +27.13% and the Nasdaq Composite +56.21%, but 2026 has been close to flat so far.
+- **VIX:** 23.77 on 2026-12-16 (High (VIX stressed)); three-year average 17.76, peak 52.33 on 2025-04-08.
+- **Rates:** Effective Fed Funds moved from 5.33% to 4.14% (-1.19 pp), hitting a cycle low of 3.62% before two late-2026 hikes. The 10-year Treasury climbed from 3.95% to 4.90% (+0.95 pp), peaking at 5.31% on 2026-10-05.
+- **Yield curve (10Y minus Fed Funds):** Started inverted at -1.38 pp and sits at +0.76 pp today (332 inverted trading days vs. 411 normal days).
 
-## Where the market stands
+## What Happened
 
-- **S&P 500**: closed at 6,974.08, -10.81% from its peak; 20-day average 7,194.21, 50-day average 7,460.41 (downtrend). 2026 year to date: +1.88%.
-- **Dow Jones**: closed at 47,916.42, -11.84% from its peak; 20-day average 49,855.75, 50-day average 51,165.76 (downtrend). 2026 year to date: -0.31%.
-- **Nasdaq Composite**: closed at 23,448.50, -15.04% from its peak; 20-day average 23,904.74, 50-day average 25,136.47 (downtrend). 2026 year to date: +0.89%.
+U.S. equities had a strong three-year run overall, led by the Nasdaq (+56.21%) and the S&P 500 (+46.21%), with the Dow trailing at +27.13%. Most of those gains came in 2024 (S&P +23.31%) and 2025 (S&P +16.39%). Through December 16, 2026, all three benchmarks are roughly flat for the year (S&P +1.88%, Dow -0.31%, Nasdaq +0.89%).
 
-## Year by year
+Two drawdowns shaped the window. The deepest hit on 2025-04-08 during the spring 2025 selloff (widely linked to the April 2025 U.S. tariff announcements), taking the S&P 500 down -18.90%, the Dow -16.37%, and the Nasdaq -24.32% as VIX spiked to 52.33. The rebound was fast: the S&P 500 jumped +9.52% the next day and both the S&P 500 and Nasdaq reclaimed their prior highs 55 trading days later. The second pullback arrived in Q4 2026 after the October 6 cycle highs, leaving the S&P 500 -10.81% off its peak and the Nasdaq -15.04% off its peak.
 
-- 2024: S&P 500 +23.31%, Dow +12.88%, Nasdaq +28.64%.
-- 2025: S&P 500 +16.39%, Dow +12.97%, Nasdaq +20.36%.
-- 2026 (through Dec 16): S&P 500 +1.88%, Dow -0.31%, Nasdaq +0.89%.
+## Why It Matters
 
-## Risk: drawdowns and unusual moves
+Risk is not evenly spread across time. Splitting the 743 trading days into VIX terciles (cut points at 15.65 and 18.21) shows how sharply market behavior shifts under stress. In the calm regime, S&P 500 annualized volatility was 8.87% with an average daily return of +0.215%. In the stressed regime, annualized volatility jumped to 22.89% and the average daily return flipped to -0.205%. Unusual-move days (sessions exceeding 2x the prior 20-day standard deviation) also picked up each year on the S&P 500: 14 in 2024, 17 in 2025, and 20 in 2026.
 
-- The deepest selloff of the period hit all three indices on 2025-04-08: the S&P 500 was -18.90% below its peak, the Dow -16.37% and the Nasdaq -24.32%. The VIX peaked at 52.33 the same day.
-- An unusual-move day is one where the daily move is bigger than twice the index's typical daily swing over the prior 20 trading days. Across the three indices there were 161 such days (S&P 500 51, Dow 58, Nasdaq 52).
-- S&P 500 unusual-move days by year: 2024: 14, 2025: 17, 2026: 20.
-- On unusual S&P 500 days the VIX averaged 20.83, versus 17.54 on normal days.
+## Market Regimes (2024-2026)
 
-## Volatility regimes
+| Phase | Window | Days | S&P 500 | Dow | Nasdaq | Avg / Max VIX | 10Y Yield |
+|---|---|---|---|---|---|---|---|
+| Rate-Cut Rally & Curve Normalization | 2024-01-02 to 2025-02-19 | 284 | +28.81% | +18.41% | +33.61% | 15.70 / 38.57 | 3.95% -> 4.53% |
+| Spring 2025 Selloff (Peak to Trough) | 2025-02-20 to 2025-04-08 | 34 | -18.90% | -15.65% | -23.87% | 23.79 / 52.33 | 4.50% -> 4.26% |
+| Recovery & Expansion to Cycle Highs | 2025-04-09 to 2026-10-06 | 375 | +56.92% | +36.86% | +80.77% | 18.35 / 40.72 | 4.34% -> 5.27% |
+| Q4 2026 Pullback & Higher-Rates Reset | 2026-10-07 to 2026-12-16 | 50 | -10.81% | -7.00% | -15.04% | 20.95 / 35.89 | 5.28% -> 4.90% |
 
-Splitting trading days into thirds by VIX level, the S&P 500's annualized volatility was 8.87% in the calm regime, 11.58% in the middle, and 22.89% in the stressed regime. Its average daily return was +0.215% on calm days and -0.205% on stressed days.
+## What to Watch
 
-## Rates backdrop
+- **Short-term trend:** Every index currently sits below both its 20-day and 50-day moving averages (S&P 500 at 6,974.08 vs. 20-day average 7,194.21). Reclaiming the 20-day average is the first concrete sign that the Q4 selloff is stabilizing.
+- **Volatility normalization:** VIX is at 23.77. A move back below 18.21 would pull the market out of the high-stress tercile.
+- **Long-end yields:** The Q4 pullback lined up with the 10-year Treasury pushing above 5% (peaking at 5.31%) and Fed Funds stepping back up to 4.14%. Watch whether long yields cool off from the current 4.90% level.
 
-- Effective federal funds rate: 5.33% at the start of 2024 to 4.14% now (-1.19 pp).
-- 10-year Treasury yield: 3.95% to 4.90% (+0.95 pp), with a high of 5.31% on 2026-10-05.
-
-## What to watch
-
-- Whether the indices recover above their 20-day averages, which would be the first sign the current downtrend is fading.
-- Whether the VIX falls back below 18.21, the line between the middle and high regimes.
-
-*Data: FRED series SP500, DJIA, NASDAQCOM, VIXCLS, DGS10, DFF. Every figure in this memo is computed by the project pipeline; see RESULTS.md. This briefing is for portfolio demonstration and is not investment advice.*
+*Every number above is generated programmatically from public FRED series (SP500, DJIA, NASDAQCOM, VIXCLS, DGS10, DFF). See RESULTS.md for the full audit trail. Not investment advice.*

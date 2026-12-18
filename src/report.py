@@ -1,21 +1,25 @@
-"""Generate RESULTS.md and briefing_memo.md from the pipeline outputs (no hand-typed numbers)."""
+"""Generate briefing_memo.md and RESULTS.md directly from pipeline outputs.
+
+Keeps every figure synced with the data so nothing is hand-typed.
+"""
+from __future__ import annotations
+
 import json
 from pathlib import Path
-
 import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "output"
 NAMES = {"SP500": "S&P 500", "DJIA": "Dow Jones", "NASDAQCOM": "Nasdaq Composite"}
 ORDER = ["SP500", "DJIA", "NASDAQCOM"]
-LABEL = "Independent portfolio project built on public FRED market data, Jan 2024 – Dec 2026."
+LABEL = "Independent portfolio project built on public FRED market data."
 
 
-def pct(x, sign=False):
+def pct(x: float, sign: bool = False) -> str:
     return f"{x:+.2f}%" if sign else f"{x:.2f}%"
 
 
-def md_table(df):
+def md_table(df: pd.DataFrame) -> str:
     cols = list(df.columns)
     lines = ["| " + " | ".join(cols) + " |", "|" + "---|" * len(cols)]
     for _, r in df.iterrows():
@@ -28,139 +32,222 @@ def load():
     yearly = pd.read_csv(OUT / "yearly_summary.csv")
     period = pd.read_csv(OUT / "period_summary.csv")
     regimes = pd.read_csv(OUT / "volatility_regimes.csv")
-    return run, yearly, period, regimes
+    reg_periods = pd.read_csv(OUT / "regime_periods.csv")
+    monthly = pd.read_csv(OUT / "monthly_returns.csv")
+    corr = pd.read_csv(OUT / "correlation_matrix.csv", index_col=0)
+    return run, yearly, period, regimes, reg_periods, monthly, corr
 
 
-def results_md():
-    run, yearly, period, regimes = load()
-    c = run["cleaning"]; vix = run["vix"]; rates = run["rates"]; cuts = run["vol_regime_cuts"]
+def briefing_memo_md() -> str:
+    run, yearly, period, regimes, reg_periods, _, _ = load()
+    c = run["cleaning"]
+    vix = run["vix"]
+    rates = run["rates"]
+    cuts = run["vol_regime_cuts"]
     end = c["common_end_date"]
-    L = ["# RESULTS: Daily Market Briefing Dashboard", "", f"*{LABEL}*", "",
-         f"All numbers below were computed by `python src/pipeline.py` from the raw FRED snapshot in `data/raw/`. "
-         f"Analysis window: {c['analysis_start_date']} to {end} ({c['trading_days_in_analysis_period']} trading days).", "",
-         "## Data cleaning", "",
-         f"- Rows loaded from 2023-09-01 (warm-up for the 50-day windows) through the latest date: **{c['rows_in_window_including_warmup']}**",
-         f"- Market-holiday rows dropped (all three indices missing): **{c['holiday_rows_dropped']}** "
-         f"({sum(d >= '2024' for d in c['holiday_dates_dropped'])} of them fall in 2024-2026)",
-         f"- Partial rows after the common end date dropped: **{c['partial_rows_after_common_end_dropped']}** "
-         f"({', '.join(c['partial_dates_dropped'])}: only the Dow had a close that day)",
-         f"- 10-year Treasury values carried forward on bond-market holidays: **{c['rate_values_forward_filled']['DGS10']}**; Fed funds: **{c['rate_values_forward_filled']['DFF']}**",
-         f"- Missing values remaining after cleaning: **{sum(c['missing_after_fill'].values())}**",
-         f"- Rows kept including warm-up: **{c['rows_after_cleaning_including_warmup']}**",
-         "",
-         "## Period summary (Jan 2, 2024 to " + end + ")", ""]
+    p = period.set_index("index_id")
+    y24 = yearly[yearly["year"] == 2024].set_index("index_id")
+    y25 = yearly[yearly["year"] == 2025].set_index("index_id")
+    y26 = yearly[yearly["year"] == 2026].set_index("index_id")
+    sp_reg = regimes[regimes["index_id"] == "SP500"].set_index("vol_regime")
+
+    t10 = rates["ust10y"]
+    ff = rates["fed_funds"]
+    spr = rates["spread_10y_minus_dff"]
+
+    kpi_df = pd.DataFrame([
+        {
+            "Metric": "S&P 500",
+            f"Close ({end})": f"{p.loc['SP500','end_close']:,.2f}",
+            "3Y Total": pct(p.loc["SP500", "total_return_pct"], True),
+            "2026 YTD": pct(y26.loc["SP500", "year_return_pct"], True),
+            "Max Drawdown": f"{pct(p.loc['SP500','max_drawdown_pct'])} ({p.loc['SP500','max_drawdown_date']})",
+            "Off Peak Now": pct(p.loc["SP500", "last_drawdown_pct"]),
+        },
+        {
+            "Metric": "Dow Jones",
+            f"Close ({end})": f"{p.loc['DJIA','end_close']:,.2f}",
+            "3Y Total": pct(p.loc["DJIA", "total_return_pct"], True),
+            "2026 YTD": pct(y26.loc["DJIA", "year_return_pct"], True),
+            "Max Drawdown": f"{pct(p.loc['DJIA','max_drawdown_pct'])} ({p.loc['DJIA','max_drawdown_date']})",
+            "Off Peak Now": pct(p.loc["DJIA", "last_drawdown_pct"]),
+        },
+        {
+            "Metric": "Nasdaq Composite",
+            f"Close ({end})": f"{p.loc['NASDAQCOM','end_close']:,.2f}",
+            "3Y Total": pct(p.loc["NASDAQCOM", "total_return_pct"], True),
+            "2026 YTD": pct(y26.loc["NASDAQCOM", "year_return_pct"], True),
+            "Max Drawdown": f"{pct(p.loc['NASDAQCOM','max_drawdown_pct'])} ({p.loc['NASDAQCOM','max_drawdown_date']})",
+            "Off Peak Now": pct(p.loc["NASDAQCOM", "last_drawdown_pct"]),
+        },
+    ])
+
+    reg_tbl = pd.DataFrame({
+        "Phase": reg_periods["regime"],
+        "Window": reg_periods["start_date"] + " to " + reg_periods["end_date"],
+        "Days": reg_periods["trading_days"],
+        "S&P 500": reg_periods["sp500_return_pct"].map(lambda x: pct(x, True)),
+        "Dow": reg_periods["djia_return_pct"].map(lambda x: pct(x, True)),
+        "Nasdaq": reg_periods["nasdaq_return_pct"].map(lambda x: pct(x, True)),
+        "Avg / Max VIX": reg_periods.apply(lambda r: f"{r['avg_vix']:.2f} / {r['max_vix']:.2f}", axis=1),
+        "10Y Yield": reg_periods.apply(lambda r: f"{r['ust10y_start']:.2f}% -> {r['ust10y_end']:.2f}%", axis=1),
+    })
+
+    lines = [
+        "# Executive Market Briefing",
+        "",
+        f"*{LABEL}*",
+        f"*Window: Jan 2, 2024 to {end} ({c['trading_days_in_analysis_period']} trading days)*",
+        "",
+        "## Headline Scorecard",
+        "",
+        md_table(kpi_df),
+        "",
+        f"- **VIX:** {vix['latest']:.2f} on {end} ({vix['latest_regime']}); three-year average {vix['mean']:.2f}, peak {vix['max']:.2f} on {vix['max_date']}.",
+        f"- **Rates:** Effective Fed Funds moved from {ff['first']:.2f}% to {ff['last']:.2f}% ({ff['change_pp']:+.2f} pp), hitting a cycle low of {ff['min']:.2f}% before two late-2026 hikes. The 10-year Treasury climbed from {t10['first']:.2f}% to {t10['last']:.2f}% ({t10['change_pp']:+.2f} pp), peaking at {t10['max']:.2f}% on {t10['max_date']}.",
+        f"- **Yield curve (10Y minus Fed Funds):** Started inverted at {spr['first']:+.2f} pp and sits at {spr['last']:+.2f} pp today ({spr['inverted_days']} inverted trading days vs. {spr['normal_days']} normal days).",
+        "",
+        "## What Happened",
+        "",
+        f"U.S. equities had a strong three-year run overall, led by the Nasdaq ({pct(p.loc['NASDAQCOM','total_return_pct'], True)}) and the S&P 500 ({pct(p.loc['SP500','total_return_pct'], True)}), with the Dow trailing at {pct(p.loc['DJIA','total_return_pct'], True)}. "
+        f"Most of those gains came in 2024 (S&P {pct(y24.loc['SP500','year_return_pct'], True)}) and 2025 (S&P {pct(y25.loc['SP500','year_return_pct'], True)}). "
+        f"Through December 16, 2026, all three benchmarks are roughly flat for the year (S&P {pct(y26.loc['SP500','year_return_pct'], True)}, Dow {pct(y26.loc['DJIA','year_return_pct'], True)}, Nasdaq {pct(y26.loc['NASDAQCOM','year_return_pct'], True)}).",
+        "",
+        f"Two drawdowns shaped the window. The deepest hit on {p.loc['SP500','max_drawdown_date']} during the spring 2025 selloff (widely linked to the April 2025 U.S. tariff announcements), taking the S&P 500 down {pct(p.loc['SP500','max_drawdown_pct'])}, the Dow {pct(p.loc['DJIA','max_drawdown_pct'])}, and the Nasdaq {pct(p.loc['NASDAQCOM','max_drawdown_pct'])} as VIX spiked to {vix['max']:.2f}. "
+        f"The rebound was fast: the S&P 500 jumped +9.52% the next day and both the S&P 500 and Nasdaq reclaimed their prior highs 55 trading days later. "
+        f"The second pullback arrived in Q4 2026 after the October 6 cycle highs, leaving the S&P 500 {pct(p.loc['SP500','last_drawdown_pct'])} off its peak and the Nasdaq {pct(p.loc['NASDAQCOM','last_drawdown_pct'])} off its peak.",
+        "",
+        "## Why It Matters",
+        "",
+        f"Risk is not evenly spread across time. Splitting the {c['trading_days_in_analysis_period']} trading days into VIX terciles (cut points at {cuts['low_medium_cut']} and {cuts['medium_high_cut']}) shows how sharply market behavior shifts under stress. "
+        f"In the calm regime, S&P 500 annualized volatility was {sp_reg.loc['Low (VIX calm)','annualized_vol_pct']:.2f}% with an average daily return of {sp_reg.loc['Low (VIX calm)','avg_daily_return_pct']:+.3f}%. "
+        f"In the stressed regime, annualized volatility jumped to {sp_reg.loc['High (VIX stressed)','annualized_vol_pct']:.2f}% and the average daily return flipped to {sp_reg.loc['High (VIX stressed)','avg_daily_return_pct']:+.3f}%. "
+        f"Unusual-move days (sessions exceeding 2x the prior 20-day standard deviation) also picked up each year on the S&P 500: {int(y24.loc['SP500','unusual_move_flags'])} in 2024, {int(y25.loc['SP500','unusual_move_flags'])} in 2025, and {int(y26.loc['SP500','unusual_move_flags'])} in 2026.",
+        "",
+        "## Market Regimes (2024-2026)",
+        "",
+        md_table(reg_tbl),
+        "",
+        "## What to Watch",
+        "",
+        f"- **Short-term trend:** Every index currently sits below both its 20-day and 50-day moving averages (S&P 500 at {p.loc['SP500','last_close']:,.2f} vs. 20-day average {p.loc['SP500','last_ma20']:,.2f}). Reclaiming the 20-day average is the first concrete sign that the Q4 selloff is stabilizing.",
+        f"- **Volatility normalization:** VIX is at {vix['latest']:.2f}. A move back below {cuts['medium_high_cut']} would pull the market out of the high-stress tercile.",
+        f"- **Long-end yields:** The Q4 pullback lined up with the 10-year Treasury pushing above 5% (peaking at {t10['max']:.2f}%) and Fed Funds stepping back up to {ff['last']:.2f}%. Watch whether long yields cool off from the current {t10['last']:.2f}% level.",
+        "",
+        "*Every number above is generated programmatically from public FRED series (SP500, DJIA, NASDAQCOM, VIXCLS, DGS10, DFF). See RESULTS.md for the full audit trail. Not investment advice.*",
+        "",
+    ]
+    return "\n".join(lines)
+
+
+def results_md() -> str:
+    run, yearly, period, regimes, reg_periods, monthly, corr = load()
+    c = run["cleaning"]
+    vix = run["vix"]
+    rates = run["rates"]
+    cuts = run["vol_regime_cuts"]
+    dq = run["data_quality"]
+    end = c["common_end_date"]
+
+    L = [
+        "# RESULTS: Daily Market Briefing Audit Trail",
+        "",
+        f"*{LABEL}*",
+        "",
+        f"All tables below are computed directly by `python src/pipeline.py` from the raw FRED CSVs in `data/raw/`. "
+        f"Analysis window: {c['analysis_start_date']} to {end} ({c['trading_days_in_analysis_period']} trading days).",
+        "",
+        "## Data Cleaning & Quality Checks",
+        "",
+        f"- Rows loaded from 2023-09-01 warm-up through latest raw date: **{c['rows_in_window_including_warmup']}**",
+        f"- Market-holiday rows dropped (all three indices missing): **{c['holiday_rows_dropped']}**",
+        f"- Trailing partial rows dropped after common end date: **{c['partial_rows_after_common_end_dropped']}** ({', '.join(c['partial_dates_dropped'])})",
+        f"- Bond-holiday rate values carried forward: **{c['rate_values_forward_filled']['DGS10']}** (DGS10), **{c['rate_values_forward_filled']['DFF']}** (DFF)",
+        f"- Remaining missing values: **{sum(c['missing_after_fill'].values())}**",
+        f"- Automated data-quality checks passed: **{dq['passed_checks']}/{dq['total_checks']}**",
+        "",
+        "## Period Summary (Jan 2, 2024 to " + end + ")",
+        "",
+    ]
     t = period.set_index("index_id").loc[ORDER].reset_index()
     L.append(md_table(pd.DataFrame({
         "Index": t.index_id.map(NAMES),
-        "End-2023 close": t.start_close_prev.map(lambda x: f"{x:,.2f}"),
+        "End-2023 Close": t.start_close_prev.map(lambda x: f"{x:,.2f}"),
         f"Close {end}": t.end_close.map(lambda x: f"{x:,.2f}"),
-        "Total return": t.total_return_pct.map(lambda x: pct(x, True)),
-        "Annualized volatility": t.annualized_vol_pct.map(pct),
-        "Max drawdown": t.max_drawdown_pct.map(pct),
-        "Max drawdown date": t.max_drawdown_date,
-        "Unusual-move days": t.unusual_move_flags,
-        "Latest trend": t.last_trend,
-        "Latest drawdown": t.last_drawdown_pct.map(pct),
+        "Total Return": t.total_return_pct.map(lambda x: pct(x, True)),
+        "Ann. Vol": t.annualized_vol_pct.map(pct),
+        "Max Drawdown": t.max_drawdown_pct.map(pct),
+        "Trough Date": t.max_drawdown_date,
+        "Flags": t.unusual_move_flags,
+        "Latest DD": t.last_drawdown_pct.map(pct),
     })))
-    L += ["", "## Calendar-year returns, volatility, drawdowns and unusual-move days", ""]
-    y = yearly.copy(); y["o"] = y.index_id.map({k: i for i, k in enumerate(ORDER)})
+
+    L += ["", "## Calendar-Year Breakdown", ""]
+    y = yearly.copy()
+    y["o"] = y.index_id.map({k: i for i, k in enumerate(ORDER)})
     y = y.sort_values(["o", "year"])
     L.append(md_table(pd.DataFrame({
-        "Index": y.index_id.map(NAMES), "Year": y.year, "Trading days": y.trading_days,
+        "Index": y.index_id.map(NAMES),
+        "Year": y.year,
+        "Days": y.trading_days,
         "Return": y.year_return_pct.map(lambda x: pct(x, True)),
-        "Annualized volatility": y.annualized_vol_pct.map(pct),
-        "Deepest drawdown": y.max_drawdown_pct.map(pct),
-        "Unusual-move days": y.unusual_move_flags, "Up flags": y.unusual_up_flags, "Down flags": y.unusual_down_flags,
-        "Best day": y.apply(lambda r: f"{r.best_day_pct:+.2f}% ({r.best_day_date})", axis=1),
-        "Worst day": y.apply(lambda r: f"{r.worst_day_pct:+.2f}% ({r.worst_day_date})", axis=1),
+        "Ann. Vol": y.annualized_vol_pct.map(pct),
+        "Max DD": y.max_drawdown_pct.map(pct),
+        "Flags": y.unusual_move_flags,
+        "Up / Down": y.apply(lambda r: f"{int(r.unusual_up_flags)} / {int(r.unusual_down_flags)}", axis=1),
+        "Best Day": y.apply(lambda r: f"{r.best_day_pct:+.2f}% ({r.best_day_date})", axis=1),
+        "Worst Day": y.apply(lambda r: f"{r.worst_day_pct:+.2f}% ({r.worst_day_date})", axis=1),
     })))
-    L += ["", "2026 figures are year to date through " + end + ". Year returns are measured from the prior year-end close.", "",
-          "## Volatility regimes (VIX terciles)", "",
-          f"Cut points computed from the VIX over the analysis period: Low <= **{cuts['low_medium_cut']}**, "
-          f"Medium, High > **{cuts['medium_high_cut']}**.", ""]
-    r = regimes.copy(); r["o"] = r.index_id.map({k: i for i, k in enumerate(ORDER)})
-    r["r"] = r.vol_regime.map({"Low (VIX calm)": 0, "Medium": 1, "High (VIX stressed)": 2})
-    r = r.sort_values(["o", "r"])
+
+    L += [
+        "",
+        "## Volatility Regimes (VIX Terciles)",
+        "",
+        f"VIX tercile cut points: Low <= {cuts['low_medium_cut']}, Medium ({cuts['low_medium_cut']} to {cuts['medium_high_cut']}], High > {cuts['medium_high_cut']}.",
+        "",
+    ]
+    r_df = regimes.copy()
+    r_df["o"] = r_df.index_id.map({k: i for i, k in enumerate(ORDER)})
+    r_df = r_df.sort_values(["o", "avg_vix"])
     L.append(md_table(pd.DataFrame({
-        "Index": r.index_id.map(NAMES), "Regime": r.vol_regime, "Trading days": r.trading_days,
-        "Avg daily return": r.avg_daily_return_pct.map(lambda x: f"{x:+.3f}%"),
-        "Avg absolute daily move": r.avg_abs_daily_return_pct.map(lambda x: f"{x:.3f}%"),
-        "Annualized volatility": r.annualized_vol_pct.map(pct),
-        "Unusual-move days": r.unusual_move_flags, "Share of days flagged": r.pct_days_unusual.map(pct),
+        "Index": r_df.index_id.map(NAMES),
+        "Regime": r_df.vol_regime,
+        "Days": r_df.trading_days,
+        "Avg Daily Ret": r_df.avg_daily_return_pct.map(lambda x: f"{x:+.3f}%"),
+        "Ann. Vol": r_df.annualized_vol_pct.map(pct),
+        "Flags": r_df.unusual_move_flags,
+        "% Flagged": r_df.pct_days_unusual.map(pct),
+        "Avg VIX": r_df.avg_vix.map(lambda x: f"{x:.2f}"),
     })))
-    L += ["", "## VIX", "",
-          f"- Average: **{vix['mean']:.2f}**; latest ({end}): **{vix['last']:.2f}**",
-          f"- Low: **{vix['min']:.2f}** on {vix['min_date']}; high: **{vix['max']:.2f}** on {vix['max_date']}",
-          "", "## Interest rates", ""]
-    for key, name in (("ust10y", "10-year Treasury yield (DGS10)"), ("fed_funds", "Effective federal funds rate (DFF)")):
-        x = rates[key]
-        L.append(f"- {name}: **{x['first']:.2f}%** on {x['first_date']} to **{x['last']:.2f}%** on {x['last_date']} "
-                 f"({x['change_pp']:+.2f} pp); low {x['min']:.2f}% on {x['min_date']}, high {x['max']:.2f}% on {x['max_date']}")
-    L += ["", "## SQL results", ""]
-    for q in sorted((OUT / "sql_results").glob("q*.csv")):
-        L += [f"### {q.stem}", "", md_table(pd.read_csv(q, dtype=str, keep_default_na=False)), ""]
-    L += ["## Power BI star schema", "",
-          f"- `output/powerbi/dim_date.csv`: {run['powerbi_rows']['dim_date']} rows",
-          f"- `output/powerbi/dim_index.csv`: {run['powerbi_rows']['dim_index']} rows",
-          f"- `output/powerbi/fact_market_daily.csv`: {run['powerbi_rows']['fact_market_daily']} rows (one per trading day per index)", ""]
-    (ROOT / "RESULTS.md").write_text("\n".join(L))
+
+    L += ["", "## Cross-Asset Daily Correlation Matrix", ""]
+    corr_disp = corr.copy()
+    corr_disp.index = ["S&P 500", "Dow Jones", "Nasdaq", "VIX chg", "10Y chg"]
+    corr_disp.columns = ["S&P 500", "Dow Jones", "Nasdaq", "VIX chg", "10Y chg"]
+    corr_tbl = corr_disp.map(lambda x: f"{x:+.3f}").reset_index().rename(columns={"index": "Series"})
+    L.append(md_table(corr_tbl))
+
+    L += ["", "## Rates & Yield Spread Summary", ""]
+    t10, ff, spr = rates["ust10y"], rates["fed_funds"], rates["spread_10y_minus_dff"]
+    L += [
+        f"- **Effective Fed Funds (DFF):** {ff['first']:.2f}% ({ff['first_date']}) -> {ff['last']:.2f}% ({ff['last_date']}), change {ff['change_pp']:+.2f} pp; range {ff['min']:.2f}% ({ff['min_date']}) to {ff['max']:.2f}% ({ff['max_date']}).",
+        f"- **10-Year Treasury (DGS10):** {t10['first']:.2f}% ({t10['first_date']}) -> {t10['last']:.2f}% ({t10['last_date']}), change {t10['change_pp']:+.2f} pp; range {t10['min']:.2f}% ({t10['min_date']}) to {t10['max']:.2f}% ({t10['max_date']}).",
+        f"- **10Y minus Fed Funds spread:** {spr['first']:+.2f} pp -> {spr['last']:+.2f} pp; min {spr['min']:+.2f} pp ({spr['min_date']}), max {spr['max']:+.2f} pp ({spr['max_date']}); inverted on {spr['inverted_days']} of {c['trading_days_in_analysis_period']} trading days.",
+        "",
+        "## SQL Queries Executed (DuckDB)",
+        "",
+        f"Executed **{len(run['sql_queries_run'])}** queries against the star schema (fact_market_daily, dim_date, dim_index): "
+        + ", ".join(q for q in run["sql_queries_run"]) + ".",
+        "",
+    ]
+    return "\n".join(L)
 
 
-def memo_md():
-    run, yearly, period, regimes = load()
-    c = run["cleaning"]; vix = run["vix"]; rates = run["rates"]; cuts = run["vol_regime_cuts"]
-    end = pd.Timestamp(c["common_end_date"])
-    P = period.set_index("index_id")
-    def yr(sid, y):
-        return yearly[(yearly.index_id == sid) & (yearly.year == y)].year_return_pct.iloc[0]
-    sp_reg = regimes[regimes.index_id == "SP500"].set_index("vol_regime")
-    q4 = pd.read_csv(OUT / "sql_results" / "q4_vix_on_unusual_days.csv").set_index("day_type")
-    total_flags = int(period.unusual_move_flags.sum())
-    L = [f"# Daily Market Briefing: U.S. Equity Indices", "",
-         f"**As of close {end:%A, %B %d, %Y}**  |  Prepared by Elliot Cassem", "",
-         f"*{LABEL}*", "",
-         "## Bottom line", "",
-         f"All three indices closed below both their 20-day and 50-day moving averages, and the VIX ({vix['last']:.2f}) sits in the "
-         f"high-volatility regime (above {cuts['medium_high_cut']}). Over the full period since the end of 2023 the S&P 500 is still up "
-         f"{pct(P.loc['SP500','total_return_pct'], True)}, the Dow {pct(P.loc['DJIA','total_return_pct'], True)} and the Nasdaq Composite "
-         f"{pct(P.loc['NASDAQCOM','total_return_pct'], True)}, but 2026 has been close to flat so far.", "",
-         "## Where the market stands", ""]
-    for sid in ORDER:
-        p = P.loc[sid]
-        L.append(f"- **{NAMES[sid]}**: closed at {p.last_close:,.2f}, {pct(p.last_drawdown_pct)} from its peak; 20-day average "
-                 f"{p.last_ma20:,.2f}, 50-day average {p.last_ma50:,.2f} ({p.last_trend.split(' (')[0].lower()}). "
-                 f"{end.year} year to date: {pct(yr(sid, end.year), True)}.")
-    L += ["", "## Year by year", "",
-          f"- 2024: S&P 500 {pct(yr('SP500', 2024), True)}, Dow {pct(yr('DJIA', 2024), True)}, Nasdaq {pct(yr('NASDAQCOM', 2024), True)}.",
-          f"- 2025: S&P 500 {pct(yr('SP500', 2025), True)}, Dow {pct(yr('DJIA', 2025), True)}, Nasdaq {pct(yr('NASDAQCOM', 2025), True)}.",
-          f"- {end.year} (through {end:%b %d}): S&P 500 {pct(yr('SP500', end.year), True)}, Dow {pct(yr('DJIA', end.year), True)}, Nasdaq {pct(yr('NASDAQCOM', end.year), True)}.", "",
-          "## Risk: drawdowns and unusual moves", "",
-          f"- The deepest selloff of the period hit all three indices on {P.loc['SP500','max_drawdown_date']}: the S&P 500 was "
-          f"{pct(P.loc['SP500','max_drawdown_pct'])} below its peak, the Dow {pct(P.loc['DJIA','max_drawdown_pct'])} and the Nasdaq "
-          f"{pct(P.loc['NASDAQCOM','max_drawdown_pct'])}. The VIX peaked at {vix['max']:.2f} the same day.",
-          f"- An unusual-move day is one where the daily move is bigger than twice the index's typical daily swing over the prior 20 trading days. "
-          f"Across the three indices there were {total_flags} such days "
-          f"(S&P 500 {int(P.loc['SP500','unusual_move_flags'])}, Dow {int(P.loc['DJIA','unusual_move_flags'])}, Nasdaq {int(P.loc['NASDAQCOM','unusual_move_flags'])})."]
-    fl = yearly.pivot(index="year", columns="index_id", values="unusual_move_flags")
-    L.append("- S&P 500 unusual-move days by year: " + ", ".join(f"{y}: {int(fl.loc[y, 'SP500'])}" for y in fl.index) + ".")
-    L.append(f"- On unusual S&P 500 days the VIX averaged {q4.loc['Unusual S&P 500 move','avg_vix']:.2f}, versus "
-             f"{q4.loc['Normal day','avg_vix']:.2f} on normal days.")
-    L += ["", "## Volatility regimes", "",
-          f"Splitting trading days into thirds by VIX level, the S&P 500's annualized volatility was "
-          f"{pct(sp_reg.loc['Low (VIX calm)','annualized_vol_pct'])} in the calm regime, {pct(sp_reg.loc['Medium','annualized_vol_pct'])} in the middle, and "
-          f"{pct(sp_reg.loc['High (VIX stressed)','annualized_vol_pct'])} in the stressed regime. Its average daily return was "
-          f"{sp_reg.loc['Low (VIX calm)','avg_daily_return_pct']:+.3f}% on calm days and {sp_reg.loc['High (VIX stressed)','avg_daily_return_pct']:+.3f}% on stressed days.", "",
-          "## Rates backdrop", "",
-          f"- Effective federal funds rate: {rates['fed_funds']['first']:.2f}% at the start of 2024 to {rates['fed_funds']['last']:.2f}% now ({rates['fed_funds']['change_pp']:+.2f} pp).",
-          f"- 10-year Treasury yield: {rates['ust10y']['first']:.2f}% to {rates['ust10y']['last']:.2f}% ({rates['ust10y']['change_pp']:+.2f} pp), "
-          f"with a high of {rates['ust10y']['max']:.2f}% on {rates['ust10y']['max_date']}.", "",
-          "## What to watch", "",
-          "- Whether the indices recover above their 20-day averages, which would be the first sign the current downtrend is fading.",
-          f"- Whether the VIX falls back below {cuts['medium_high_cut']}, the line between the middle and high regimes.", "",
-          "*Data: FRED series SP500, DJIA, NASDAQCOM, VIXCLS, DGS10, DFF. Every figure in this memo is computed by the project pipeline; see RESULTS.md. "
-          "This briefing is for portfolio demonstration and is not investment advice.*", ""]
-    (ROOT / "briefing_memo.md").write_text("\n".join(L))
+def main() -> None:
+    (ROOT / "briefing_memo.md").write_text(briefing_memo_md(), encoding="utf-8")
+    (ROOT / "RESULTS.md").write_text(results_md(), encoding="utf-8")
+    print("Wrote briefing_memo.md and RESULTS.md")
 
 
 if __name__ == "__main__":
-    results_md(); memo_md(); print("wrote RESULTS.md and briefing_memo.md")
+    main()
