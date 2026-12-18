@@ -2,7 +2,7 @@
 
 **As of close Wednesday, December 16, 2026**  |  Prepared by Elliot Cassem
 
-*Independent portfolio project recreating the type of market-briefing work I did as a remote data analyst at Sapien; uses public data, not Sapien client data.*
+*Independent portfolio project built on public FRED market data, Jan 2024 – Dec 2026.*
 
 ## Bottom line
 

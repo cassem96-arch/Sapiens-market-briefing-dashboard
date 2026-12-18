@@ -8,8 +8,7 @@ ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "output"
 NAMES = {"SP500": "S&P 500", "DJIA": "Dow Jones", "NASDAQCOM": "Nasdaq Composite"}
 ORDER = ["SP500", "DJIA", "NASDAQCOM"]
-LABEL = ("Independent portfolio project recreating the type of market-briefing work I did as a remote data analyst "
-         "at Sapien; uses public data, not Sapien client data.")
+LABEL = "Independent portfolio project built on public FRED market data, Jan 2024 – Dec 2026."
 
 
 def pct(x, sign=False):

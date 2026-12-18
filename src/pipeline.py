@@ -1,7 +1,6 @@
 """Daily Market Briefing pipeline.
 
-Portfolio reconstruction of the type of daily index analysis and client briefings
-Elliot Cassem did at Sapien, built on public FRED data; not Sapien's proprietary data.
+Independent portfolio project built on public FRED market data, Jan 2024 – Dec 2026.
 
 Run:  python src/pipeline.py            (uses data/raw/*.csv, downloads if missing)
 """
@@ -287,7 +286,7 @@ def run_sql(long: pd.DataFrame, dim_date: pd.DataFrame, dim_index: pd.DataFrame)
 COLORS = {"SP500": "#1f4e79", "DJIA": "#c55a11", "NASDAQCOM": "#2e7d32"}
 NAMES = {"SP500": "S&P 500", "DJIA": "Dow Jones", "NASDAQCOM": "Nasdaq Composite"}
 REGIME_COLORS = {"Low (VIX calm)": "#d9ead3", "Medium": "#fff2cc", "High (VIX stressed)": "#f4cccc"}
-SOURCE_NOTE = "Source: FRED (Federal Reserve Bank of St. Louis): SP500, DJIA, NASDAQCOM, VIXCLS, DGS10, DFF. Independent portfolio project, public data."
+SOURCE_NOTE = "Source: FRED (Federal Reserve Bank of St. Louis): SP500, DJIA, NASDAQCOM, VIXCLS, DGS10, DFF. Independent portfolio project, public FRED data."
 
 
 def _style():
@@ -417,8 +416,7 @@ def make_dashboard(long, yearly, period, regimes, cuts, rates, cleaned, log) -> 
     fig.text(0.03, 0.965, "Daily Market Briefing Dashboard", fontsize=22, fontweight="bold", color="#1f4e79")
     fig.text(0.03, 0.935, f"S&P 500, Dow Jones, Nasdaq Composite, VIX and rates  |  {start:%b %d, %Y} - {end:%b %d, %Y}  |  "
              f"{log['trading_days_in_analysis_period']} trading days", fontsize=11, color="#444444")
-    fig.text(0.03, 0.912, "Independent portfolio project recreating the type of market-briefing work Elliot Cassem did as a remote data analyst at Sapien; "
-             "uses public data, not Sapien client data.", fontsize=9, color="#666666", style="italic")
+    fig.text(0.03, 0.912, "Independent portfolio project built on public FRED market data, Jan 2024 – Dec 2026.", fontsize=9, color="#666666", style="italic")
 
     # KPI tiles: 3 indices + VIX + 10Y + Fed funds
     tiles = []

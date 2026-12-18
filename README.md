@@ -1,8 +1,6 @@
 # Daily Market Briefing Dashboard
 
-> **Independent portfolio project recreating the type of market-briefing work I did as a remote data analyst at Sapien; uses public data, not Sapien client data.**
->
-> Portfolio reconstruction of the type of daily index analysis and client briefings I did at Sapien, built on public FRED data; not Sapien's proprietary data.
+> **Independent portfolio project built on public FRED market data, Jan 2024 – Dec 2026.**
 
 ![Dashboard](charts/00_dashboard.png)
 

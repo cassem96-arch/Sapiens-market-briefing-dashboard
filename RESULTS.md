@@ -1,6 +1,6 @@
 # RESULTS: Daily Market Briefing Dashboard
 
-*Independent portfolio project recreating the type of market-briefing work I did as a remote data analyst at Sapien; uses public data, not Sapien client data.*
+*Independent portfolio project built on public FRED market data, Jan 2024 – Dec 2026.*
 
 All numbers below were computed by `python src/pipeline.py` from the raw FRED snapshot in `data/raw/`. Analysis window: 2024-01-02 to 2026-12-16 (743 trading days).
 
